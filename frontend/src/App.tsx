@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import KeyboardShortcuts from "./components/KeyboardShortcuts";
+import UserAvatar from "./components/UserAvatar";
 import NewYearGreeting from "./components/NewYearGreeting/NewYearGreeting";
 import RawLitho from "./pages/RawLitho/RawLitho";
 import RawExtraction from "./pages/RawExtraction/RawExtraction";
@@ -22,8 +23,9 @@ function App() {
     <div className="flex min-h-screen">
       <Sidebar />
 
-      <main className="relative flex h-screen min-w-0 flex-1 flex-col overflow-hidden px-4 pt-3 pb-3 [&_h1]:pr-10">
+      <main className="relative flex h-screen min-w-0 flex-1 flex-col overflow-hidden px-4 pt-3 pb-3 [&_h1]:pr-24">
         <KeyboardShortcuts />
+        <UserAvatar />
         <NewYearGreeting />
         <Routes>
           <Route path="/raw-litho" element={<RawLitho />} />

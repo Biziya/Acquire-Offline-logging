@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import StatusIndicator from "./StatusIndicator";
-import { useCachedWindowsIdentity } from "../hooks/useCachedWindowsIdentity";
 import { uiConfig } from "../config/uiConfig";
 
 const ICON = "size-5 shrink-0";
-// Neutral text until a previously persisted identity is available.
-const NO_USER_LABEL = "User not identified";
 // min-w-0 + truncate: while the sidebar animates open, a label never pushes
 // past its link (which would show a horizontal scrollbar).
 const LABEL = "min-w-0 truncate whitespace-nowrap font-semibold";
@@ -101,9 +98,6 @@ function DatabaseViewerIcon() {
 
 function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
-  // Last cached Windows identity for display; never proof of authentication.
-  const currentUser = useCachedWindowsIdentity();
-  const userLabel = currentUser ?? NO_USER_LABEL;
   const linkClassName = ({ isActive }: { isActive: boolean }) =>
     [
       `flex min-h-9 items-center gap-[9px] rounded-ui border-0 py-[5px] text-[0.8125rem] text-inherit no-underline hover:bg-rl-side-hover hover:text-white ${SIDE_FOCUS}`,
@@ -183,29 +177,16 @@ function Sidebar() {
       </nav>
 
       {/*
-        Signed-in user, server status and app version, pinned to the bottom
-        and aligned with the link icons. Collapsed, only the status light
-        remains (name and version are in its tooltip).
+        Server status and app version, pinned to the bottom and aligned with
+        the link icons. Collapsed, only the status light remains (the version
+        is in its tooltip). The signed-in user is at the top right (UserAvatar).
       */}
       <div
         className={`shrink-0 overflow-x-hidden py-2.5 ${
           collapsed ? "px-0 text-center" : "px-3.5"
         }`}
-        title={collapsed ? `${userLabel}\n${VERSION_LABEL}` : undefined}
+        title={collapsed ? VERSION_LABEL : undefined}
       >
-        {!collapsed && (
-          <>
-            <p
-              className={`m-0 truncate text-xs font-medium ${
-                currentUser ? "text-rl-side-text" : "text-rl-side-muted italic"
-              }`}
-              title={userLabel}
-            >
-              {userLabel}
-            </p>
-            <hr className="my-2 border-0 border-t border-rl-side-hover" />
-          </>
-        )}
         <StatusIndicator />
         {!collapsed && (
           <p className="m-0 mt-1 text-[0.65rem] leading-none text-rl-side-muted/60">

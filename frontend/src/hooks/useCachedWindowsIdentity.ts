@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindowsUser } from "../services/currentUser";
-import { readCachedWindowsIdentity } from "../services/IndexDB/windowsIdentityDb";
+import {
+  readCachedWindowsIdentity,
+  type CachedWindowsIdentity,
+} from "../services/IndexDB/windowsIdentityDb";
 
 // Display only. Editing and authorization continue to use verified identity.
 export function useCachedWindowsIdentity() {
-  const [fullUsername, setFullUsername] = useState<string | null>(null);
+  const [identity, setIdentity] = useState<CachedWindowsIdentity | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -14,7 +17,7 @@ export function useCachedWindowsIdentity() {
     async function restore() {
       try {
         const cached = await readCachedWindowsIdentity();
-        if (active && cached) setFullUsername(cached.fullUsername);
+        if (active && cached) setIdentity(cached);
       } catch {
         // Storage failure must not clear an identity already displayed.
       }
@@ -55,5 +58,5 @@ export function useCachedWindowsIdentity() {
     };
   }, []);
 
-  return fullUsername;
+  return identity;
 }

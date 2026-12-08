@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DIALOG_TITLE, ICON_BUTTON } from "./uiStyles";
+import { DIALOG_TITLE, FOCUS_RING, ICON_BUTTON } from "./uiStyles";
 
 type Separator = "+" | "/" | "then";
 type Scope = "Raw Litho" | "Upload Data";
@@ -74,6 +74,15 @@ const GROUPS: { title: string; scope?: Scope; items: Shortcut[] }[] = [
 
 const SEPARATOR_LABEL: Record<Separator, string> = { "+": " + ", "/": " / ", then: " then " };
 
+// Borderless header icon, like the Azure DevOps top bar: grey glyph, soft
+// background on hover and while the popup is open.
+const HEADER_ICON_BUTTON = [
+  "grid size-8 shrink-0 cursor-pointer place-items-center rounded-ui border-0 bg-transparent text-rl-text-muted",
+  "transition-colors duration-150 hover:bg-rl-navy-soft hover:text-rl-navy",
+  "aria-expanded:bg-rl-navy-soft aria-expanded:text-rl-navy",
+  FOCUS_RING,
+].join(" ");
+
 
 export default function KeyboardShortcuts() {
   const [open, setOpen] = useState(false);
@@ -117,11 +126,11 @@ export default function KeyboardShortcuts() {
   return (
     <>
       <button ref={triggerRef} type="button" title="Help and shortcuts"
-        className={`absolute top-3 right-4 z-10 ${ICON_BUTTON}`}
+        className={`absolute top-3 right-14 z-10 ${HEADER_ICON_BUTTON}`}
         aria-label="Help and shortcuts" aria-expanded={open}
         aria-haspopup="dialog" aria-controls={open ? id : undefined}
         onClick={() => setOpen(current => !current)}>
-        <svg className="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" />
           <path d="M12 17h.01" />
@@ -129,7 +138,7 @@ export default function KeyboardShortcuts() {
       </button>
       {open && createPortal(
         <div ref={popupRef} id={id} role="dialog" aria-labelledby={`${id}-title`}
-          className="fixed top-13 right-4 z-[1200] max-h-[calc(100dvh-3.75rem)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-ui border border-rl-border bg-white p-3 text-rl-text shadow-popup"
+          className="fixed top-13 right-14 z-[1200] max-h-[calc(100dvh-3.75rem)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-ui border border-rl-border bg-white p-3 text-rl-text shadow-popup"
           onKeyDown={event => {
             // Popup keys must not reach Raw Litho's window shortcuts.
             event.stopPropagation();

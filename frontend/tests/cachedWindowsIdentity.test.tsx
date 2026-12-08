@@ -31,10 +31,10 @@ describe("IndexedDB-backed identity display", () => {
       reject = fail;
     }));
     const { result } = renderHook(await loadHook());
-    await waitFor(() => expect(result.current).toBe(account));
+    await waitFor(() => expect(result.current?.fullUsername).toBe(account));
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
     await act(async () => reject(new Error("network disconnected")));
-    expect(result.current).toBe(account);
+    expect(result.current?.fullUsername).toBe(account);
     expect((await readCachedWindowsIdentity())?.fullUsername).toBe(account);
   });
 
@@ -42,11 +42,11 @@ describe("IndexedDB-backed identity display", () => {
     await cacheVerifiedWindowsIdentity(account, null);
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
     const first = renderHook(await loadHook());
-    await waitFor(() => expect(first.result.current).toBe(account));
+    await waitFor(() => expect(first.result.current?.fullUsername).toBe(account));
     first.unmount();
     vi.resetModules();
     const second = renderHook(await loadHook());
-    await waitFor(() => expect(second.result.current).toBe(account));
+    await waitFor(() => expect(second.result.current?.fullUsername).toBe(account));
     const { getCurrentWindowsUser } = await import("../src/services/currentUser");
     await expect(getCurrentWindowsUser()).resolves.toBeNull();
   });
@@ -56,7 +56,7 @@ describe("IndexedDB-backed identity display", () => {
       userName: "local", fullUsername: "MACHINE\\local",
     })));
     const { result } = renderHook(await loadHook());
-    await waitFor(() => expect(result.current).toBe("MACHINE\\local"));
+    await waitFor(() => expect(result.current?.fullUsername).toBe("MACHINE\\local"));
     expect(await readValue(SESSION_STORE, "windows-identity")).toMatchObject({
       id: "current-user", domain: "MACHINE", username: "local", fullUsername: "MACHINE\\local",
     });
@@ -69,18 +69,18 @@ describe("IndexedDB-backed identity display", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
     const { result } = renderHook(await loadHook());
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(result.current).toBe(account));
+    await waitFor(() => expect(result.current?.fullUsername).toBe(account));
     // Let the failed request finish before sending the recovery event.
     await act(async () => {});
     fetchSpy.mockImplementation(async () => backend("NEW\\person"));
     await act(async () => window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(result.current).toBe("NEW\\person"));
+    await waitFor(() => expect(result.current?.fullUsername).toBe("NEW\\person"));
     const saved = await readCachedWindowsIdentity();
     expect(saved).toMatchObject({ domain: "NEW", username: "person", fullUsername: "NEW\\person" });
     fetchSpy.mockImplementation(async () => new Response("{}", { status: 401 }));
     await act(async () => window.dispatchEvent(new Event("online")));
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
-    expect(result.current).toBe("NEW\\person");
+    expect(result.current?.fullUsername).toBe("NEW\\person");
     expect(await readCachedWindowsIdentity()).toEqual(saved);
   });
 
@@ -92,7 +92,7 @@ describe("IndexedDB-backed identity display", () => {
     await act(async () => {});
     fetchSpy.mockImplementation(async () => backend("CORP\\recovered"));
     await act(async () => vi.advanceTimersByTimeAsync(10_000));
-    await waitFor(() => expect(result.current).toBe("CORP\\recovered"));
+    await waitFor(() => expect(result.current?.fullUsername).toBe("CORP\\recovered"));
   });
 
   it("keeps an absent identity neutral when backend and storage are unavailable", async () => {
@@ -111,7 +111,7 @@ describe("IndexedDB-backed identity display", () => {
     const { result } = renderHook(await loadHook());
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
     await act(async () => {});
-    expect(result.current).toBe(account);
+    expect(result.current?.fullUsername).toBe(account);
     expect((await readCachedWindowsIdentity())?.fullUsername).toBe(account);
   });
 

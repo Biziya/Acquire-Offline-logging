@@ -170,42 +170,21 @@ describe("sidebar user", () => {
       </MemoryRouter>,
     );
 
-  it("draws dividers under branding and under the user, above the status", async () => {
+  it("draws one divider under branding and no longer shows the user", async () => {
     await cacheVerifiedWindowsIdentity("CORP\\jdoe", null);
     const { container } = renderSidebar();
-    const user = await screen.findByText("CORP\\jdoe");
-    const divider = container.querySelector("hr");
     const status = await screen.findByRole("status");
-
-    expect(divider).not.toBeNull();
     const dividers = container.querySelectorAll("hr");
-    expect(dividers).toHaveLength(2);
-    expect(screen.getByText("AcQuire WEB").compareDocumentPosition(divider as Node)).toBe(
+
+    expect(dividers).toHaveLength(1);
+    expect(screen.getByText("AcQuire WEB").compareDocumentPosition(dividers[0] as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(divider?.compareDocumentPosition(screen.getByRole("navigation"))).toBe(
+    expect(dividers[0]?.compareDocumentPosition(screen.getByRole("navigation"))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(user.parentElement).not.toHaveClass("border-t");
-    expect(user.compareDocumentPosition(status)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(user.compareDocumentPosition(dividers[1] as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(dividers[1]?.compareDocumentPosition(status)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await waitFor(() => expect(status).toHaveTextContent("Online"));
-  });
-
-  it("shows a local account name without a domain", async () => {
-    await cacheVerifiedWindowsIdentity("Bek", null);
-    renderSidebar();
-    expect(await screen.findByText("Bek")).toHaveAttribute("title", "Bek");
-  });
-
-  it("keeps the cached identity visible with an offline status", async () => {
-    await cacheVerifiedWindowsIdentity("CORP\\cached", null);
-    vi.mocked(getBackendStatus).mockRejectedValueOnce(new Error("offline"));
-    renderSidebar();
-    expect(await screen.findByText("CORP\\cached")).toBeVisible();
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Offline"));
-    expect(screen.getByText("CORP\\cached")).toBeVisible();
+    expect(screen.queryByText("CORP\\jdoe")).toBeNull();
   });
 
   it("says Checking until the first status answer, then shows the version under it", async () => {
@@ -218,16 +197,10 @@ describe("sidebar user", () => {
   });
 
   it("moves the version into the footer tooltip when collapsed", async () => {
-    await cacheVerifiedWindowsIdentity("CORP\\jdoe", null);
     renderSidebar();
-    await screen.findByText("CORP\\jdoe");
-    screen.getByRole("button", { name: "Collapse sidebar" }).click();
+    await screen.findByText("v1.0.0");
+    act(() => screen.getByRole("button", { name: "Collapse sidebar" }).click());
     await waitFor(() => expect(screen.queryByText("v1.0.0")).toBeNull());
-    expect(screen.getByRole("status").parentElement).toHaveAttribute("title", "CORP\\jdoe\nv1.0.0");
-  });
-
-  it("shows a neutral label, never a guessed name, without an identity", async () => {
-    renderSidebar();
-    expect(await screen.findByText("User not identified")).toBeInTheDocument();
+    expect(screen.getByRole("status").parentElement).toHaveAttribute("title", "v1.0.0");
   });
 });
