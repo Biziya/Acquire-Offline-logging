@@ -75,11 +75,13 @@ const GROUPS: { title: string; scope?: Scope; items: Shortcut[] }[] = [
 const SEPARATOR_LABEL: Record<Separator, string> = { "+": " + ", "/": " / ", then: " then " };
 
 // Borderless header icon, like the Azure DevOps top bar: grey glyph, soft
-// background on hover and while the popup is open.
+// background on hover and while the popup is open. A navy border shows on
+// focus (mouse click included) and while the popup is open.
 const HEADER_ICON_BUTTON = [
-  "grid size-8 shrink-0 cursor-pointer place-items-center rounded-ui border-0 bg-transparent text-rl-text-muted",
+  "grid size-8 shrink-0 cursor-pointer place-items-center rounded-ui border border-transparent bg-transparent text-rl-text-muted",
   "transition-colors duration-150 hover:bg-rl-navy-soft hover:text-rl-navy",
   "aria-expanded:bg-rl-navy-soft aria-expanded:text-rl-navy",
+  "focus:border-rl-navy aria-expanded:border-rl-navy",
   FOCUS_RING,
 ].join(" ");
 

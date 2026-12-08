@@ -67,11 +67,11 @@ function UploadDataIcon() {
 function ToggleIcon({ collapsed }: { collapsed: boolean }) {
   return (
     <svg
-      className="size-7 shrink-0"
+      className="size-5 shrink-0"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.5"
+      strokeWidth="2"
       aria-hidden="true"
     >
       <path d={collapsed ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6"} />
