@@ -184,6 +184,7 @@ export const CONDITIONAL_RULE_CODES = Object.freeze({
 
 export const CONDITIONAL_RULE_MESSAGES = Object.freeze({
   omFaciesRequired: "OM Facies is required for the selected OM or Litho value.",
+  omRequired: "OM is required when OM Facies has a value.",
   caRequired: "CA is required for this Litho code.",
   oxRequired: "OX is required for this Redox code.",
   oxMustBeEmpty: "OX must be empty for this Redox code.",
@@ -191,7 +192,7 @@ export const CONDITIONAL_RULE_MESSAGES = Object.freeze({
 
 export interface ConditionalRuleIssue {
   /* The cell to mark: the one that must be filled in or emptied. */
-  field: "omFacies" | "ca" | "ox";
+  field: "om" | "omFacies" | "ca" | "ox";
   message: string;
 }
 
@@ -215,6 +216,11 @@ export function findConditionalRuleIssues(
     !hasValue(row.omFacies)
   ) {
     issues.push({ field: "omFacies", message: CONDITIONAL_RULE_MESSAGES.omFaciesRequired });
+  }
+
+  /* Rule 1b: OM and OM Facies go together, so OM Facies also requires OM. */
+  if (hasValue(row.omFacies) && !hasValue(row.om)) {
+    issues.push({ field: "om", message: CONDITIONAL_RULE_MESSAGES.omRequired });
   }
 
   if (isOneOf(row.lithoCode, codes.caLithoCodes) && !hasValue(row.ca)) {

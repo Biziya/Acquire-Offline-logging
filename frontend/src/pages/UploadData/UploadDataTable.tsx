@@ -8,10 +8,12 @@ import { parseClipboardText } from "../RawLitho/rawLithoClipboard";
 import LookupAutocomplete from "../RawLitho/LookupAutocomplete";
 import { rawLithoConfig } from "../RawLitho/config";
 import {
+  COMMENT_FIELD_KEYS,
   COMPACT_COLUMN_KEYS,
   REQUIRED_COLUMN_KEYS,
   tableColumns as columns,
 } from "../RawLitho/constants";
+import { removeWhitespace } from "../../utils/format";
 import { RAW_LITHO_LOOKUP_BY_FIELD } from "../../services/rawLithoLookupConfig";
 import { cellText, isEditableValue, type CellEdit } from "./uploadDataDocument";
 import type { RowStatus, UploadLookups, UploadValidation } from "./uploadDataValidation";
@@ -672,7 +674,10 @@ function UploadDataTable({
                             aria-label={`${column.label}, record ${rowIndex + 1}`}
                             aria-invalid={severity === "error" || undefined}
                             onChange={(event) => {
-                              const text = event.target.value;
+                              // Only free-text comments may hold spaces.
+                              const text = COMMENT_FIELD_KEYS.has(column.key)
+                                ? event.target.value
+                                : removeWhitespace(event.target.value);
                               if (isDepth) setDepthDraft({ rowIndex, field: column.key, text });
                               onEdit([{ rowIndex, field: column.key, text }]);
                             }}

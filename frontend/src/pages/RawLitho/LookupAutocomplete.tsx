@@ -15,6 +15,7 @@ import {
   TABLE_DROPDOWN_OPTION,
 } from "../../components/dropdownStyles";
 import { useAnchoredMenuStyle } from "../../components/useAnchoredMenuStyle";
+import { removeWhitespace } from "../../utils/format";
 
 interface LookupAutocompleteProps {
   rowIndex: number;
@@ -212,7 +213,9 @@ function LookupAutocomplete({
   }
 
   function handleQueryChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const nextQuery = event.target.value;
+    // Codes never contain spaces: typed or pasted spaces are dropped.
+    const nextQuery = removeWhitespace(event.target.value);
+    if (nextQuery === query) return;
 
     if (
       (lookup.maxLength && nextQuery.length > lookup.maxLength) ||
@@ -255,8 +258,19 @@ function LookupAutocomplete({
       return;
     }
 
-    // Retain unmatched text for validation, but never commit on blur.
-    const invalid = Boolean(query.trim() && !exactOption);
+    // A fully typed code that is in the list is saved, as the list spells it
+    // (clicking away keeps "26C"). Unmatched text stays for validation but is
+    // never saved.
+    if (query.trim() && exactOption) {
+      setQuery(exactOption.code);
+      setShowInvalidSelection(false);
+      commitValue(exactOption.code);
+      setOptionIndex(null);
+      setIsOpen(false);
+      return;
+    }
+
+    const invalid = Boolean(query.trim());
     setShowInvalidSelection(invalid);
     if (!invalid) setQuery(toInputValue(value));
     setOptionIndex(null);
@@ -317,9 +331,17 @@ function LookupAutocomplete({
     /*
      * Tab accepts the highlighted option like Enter does, then moves on: the
      * closest match for typed text ("bla" -> "black"), or the option browsed
-     * to with F2. Unmatched text is kept for validation, as before.
+     * to with F2. A fully typed code ("26C", "5Y6/4") is accepted as typed,
+     * even when another option sorts first. Unmatched text is kept for
+     * validation, as before.
      */
-    if (event.key === "Tab" && isOpen && highlightedSuggestion &&
+    if (event.key === "Tab" && optionIndex === null && query.trim() !== "" && exactOption) {
+      // Already the saved value: nothing to accept.
+      if (exactOption.code !== value) {
+        acceptedOnTab.current = true;
+        selectSuggestion(exactOption);
+      }
+    } else if (event.key === "Tab" && isOpen && highlightedSuggestion &&
         (optionIndex !== null ||
           (query.trim() !== "" && !exactOption && highlightedSuggestion.code !== ""))) {
       acceptedOnTab.current = true;

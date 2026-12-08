@@ -7,7 +7,9 @@ import type {
 } from "../../types/domain";
 import { memo, useRef } from "react";
 import LookupAutocomplete from "./LookupAutocomplete";
+import { removeWhitespace } from "../../utils/format";
 import {
+  COMMENT_FIELD_KEYS,
   COMPACT_COLUMN_KEYS,
   REQUIRED_COLUMN_KEYS,
   tableColumns,
@@ -207,9 +209,13 @@ function RawLithoRow({
 
                   handleCellNavigation(event);
                 }}
-                onChange={(event) =>
-                  onRowChange(row.id, column.key, event.target.value)
-                }
+                onChange={(event) => {
+                  // Only free-text comments may hold spaces.
+                  const text = COMMENT_FIELD_KEYS.has(column.key)
+                    ? event.target.value
+                    : removeWhitespace(event.target.value);
+                  if (text !== row[column.key]) onRowChange(row.id, column.key, text);
+                }}
                 onBlur={() => commitDepth(column.key)}
               />
             )}

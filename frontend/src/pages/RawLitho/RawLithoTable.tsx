@@ -93,6 +93,7 @@ interface RawLithoTableProps {
 }
 
 const FALLBACK_FOCUS_FIELD = "lithoTo";
+const NEW_ROW_FOCUS_FIELD = "lithoTo";
 const FIRST_COLUMN_KEY = tableColumns[0]?.key ?? null;
 const LAST_COLUMN_KEY = tableColumns[tableColumns.length - 1]?.key ?? null;
 
@@ -288,8 +289,10 @@ function RawLithoTable({
   const requestAddRow = useCallback(() => {
     const result = onAddRow();
 
+    // A new row copies Litho From from the previous Litho To, so the caret
+    // starts in Litho To, the first cell left to fill.
     if (result?.created) {
-      requestFocus(result.rowId);
+      requestFocus(result.rowId, NEW_ROW_FOCUS_FIELD);
       return result;
     }
 

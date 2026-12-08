@@ -39,7 +39,9 @@ describe("conditional Raw Litho rules", () => {
   it.each<[string, Partial<RawLithoRow>, string[]]>([
     ["OM = 0, OM Facies empty", { om: "0" }, [MESSAGES.omFaciesRequired]],
     ["OM empty, Litho 01M, OM Facies empty", { lithoCode: "01M" }, [MESSAGES.omFaciesRequired]],
-    ["Litho 24M, OM Facies filled", { lithoCode: "24M", omFacies: "A" }, []],
+    ["Litho 24M, OM and OM Facies filled", { lithoCode: "24M", om: "1", omFacies: "A" }, []],
+    ["OM Facies filled, OM empty", { omFacies: "A" }, [MESSAGES.omRequired]],
+    ["OM Facies filled, OM = 0", { om: "0", omFacies: "A" }, []],
     ["Litho L--, OM Facies whitespace", { lithoCode: "L--", omFacies: "  " }, [MESSAGES.omFaciesRequired]],
     ["Litho 0-C, CA empty", { lithoCode: "0-C" }, [MESSAGES.caRequired]],
     ["Litho 26C, CA filled", { lithoCode: "26C", ca: "1" }, []],

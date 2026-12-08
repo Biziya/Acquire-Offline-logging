@@ -223,14 +223,15 @@ and paste refuse to create an overlap, and Save JSON refuses while one exists.
 
 ### Conditional rules
 
-Four rules decide which attribute a row needs, or must leave empty, based on its
-Litho and Redox codes. They live in `findConditionalRuleIssues()` in
+These rules decide which attribute a row needs, or must leave empty, based on
+its OM, Litho and Redox codes. They live in `findConditionalRuleIssues()` in
 `rawLithoValidation.ts` (codes in `CONDITIONAL_RULE_CODES`), and Upload Data
 uses the same function.
 
 | Rule | When | Then |
 | --- | --- | --- |
 | 1 | OM has a value, or Litho is `01M` `24M` `46M` `0-L` `26L` `L--` | OM Facies is required |
+| 1b | OM Facies has a value | OM is required |
 | 2 | Litho is `0-C` `26C` `CA-` | CA is required |
 | 3 | Redox is `O` `Y` `lY` `lGrB` `GnRd` `BrGn` | OX is required |
 | 4 | Redox is `Bl` `dGn` `Gr` `WGr` `GrGn` `GnGr` | OX must be empty |

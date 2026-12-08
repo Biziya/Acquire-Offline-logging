@@ -180,7 +180,7 @@ describe("autocomplete and focus", () => {
     expect(change).toHaveBeenLastCalledWith("");
   });
 
-  it("retains an existing value when a different draft is left unconfirmed", async () => {
+  it("replaces an existing value with a fully typed code on Tab", async () => {
     const user = userEvent.setup();
     const change = vi.fn();
     render(<AutocompleteHarness onChange={change} />);
@@ -189,8 +189,8 @@ describe("autocomplete and focus", () => {
     change.mockClear();
     await user.keyboard("{Control>}a{/Control}Other");
     await user.tab();
-    expect(input).toHaveValue("Unknown");
-    expect(change).not.toHaveBeenCalled();
+    expect(change).toHaveBeenCalledWith("Other");
+    expect(input).toHaveValue("Other");
   });
 
   it("does not commit unmatched text and preserves validation", async () => {
@@ -287,7 +287,7 @@ describe("table shortcuts", () => {
     await user.keyboard("{ArrowDown}");
     expect(screen.getByLabelText("Litho From (m), row 2")).toHaveValue(20);
     await waitFor(() =>
-      expect(screen.getByLabelText("Litho From (m), row 2")).toHaveFocus(),
+      expect(screen.getByLabelText("Litho To (m), row 2")).toHaveFocus(),
     );
   });
   it("adds with F4, validates the next row, and confirms F5 deletion", async () => {
@@ -426,9 +426,9 @@ describe("Tab navigation", () => {
     try {
       await user.click(cell("Hardness, row 50"));
       await user.tab();
-      await waitFor(() => expect(cell("Litho From (m), row 51")).toHaveFocus());
+      await waitFor(() => expect(cell("Litho To (m), row 51")).toHaveFocus());
       expect(screen.queryByLabelText("Litho From (m), row 52")).toBeNull();
-      expect(scroll.mock.contexts.filter(target => target === cell("Litho From (m), row 51"))).toHaveLength(1);
+      expect(scroll.mock.contexts.filter(target => target === cell("Litho To (m), row 51"))).toHaveLength(1);
       expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
       expect(toast.mock.calls.filter(([notification]) => notification === TOAST_NOTIFICATIONS.rowAdded)).toHaveLength(1);
       await waitFor(async () => {
@@ -450,7 +450,7 @@ describe("Tab navigation", () => {
     (cell("Lithology Comments, row 1") as HTMLInputElement).readOnly = true;
     await user.click(cell("Redox Code, row 1"));
     await user.tab();
-    await waitFor(() => expect(cell("Litho From (m), row 2")).toHaveFocus());
+    await waitFor(() => expect(cell("Litho To (m), row 2")).toHaveFocus());
     expect(screen.queryByLabelText("Litho From (m), row 3")).toBeNull();
   });
 
@@ -482,7 +482,7 @@ describe("Tab navigation", () => {
     expect(cell("Hardness, row 51")).toHaveAttribute("aria-expanded", "true");
     expect(cell("Hardness, row 51")).toHaveValue("");
     await user.tab();
-    await waitFor(() => expect(cell("Litho From (m), row 52")).toHaveFocus());
+    await waitFor(() => expect(cell("Litho To (m), row 52")).toHaveFocus());
     expect(screen.queryByLabelText("Litho From (m), row 53")).toBeNull();
     await waitFor(async () => expect(await storedRows()).toHaveLength(52));
   });
@@ -610,7 +610,7 @@ describe("Tab navigation", () => {
 
     await user.click(cell("Hardness, row 2"));
     await user.tab();
-    await waitFor(() => expect(cell("Litho From (m), row 3")).toHaveFocus());
+    await waitFor(() => expect(cell("Litho To (m), row 3")).toHaveFocus());
     expect(screen.queryByLabelText("Litho From (m), row 4")).toBeNull();
     await user.click(cell("Hardness, row 3"));
     await user.tab();
@@ -647,7 +647,7 @@ describe("Tab navigation", () => {
     await user.click(cell("Hardness, row 1"));
     await user.keyboard("7{Enter}");
     await user.tab();
-    await waitFor(() => expect(cell("Litho From (m), row 2")).toHaveFocus());
+    await waitFor(() => expect(cell("Litho To (m), row 2")).toHaveFocus());
     expect(screen.queryByLabelText("Litho From (m), row 3")).toBeNull();
     expect(cell("Hardness, row 1")).toHaveValue("7");
     await waitFor(async () => expect((await storedRows())?.[0]?.hardness).toBe("7"));
@@ -853,6 +853,68 @@ describe("Tab accepts the closest lookup match", () => {
     expect(input).toHaveValue("Unknown");
     expect(input).not.toHaveAttribute("aria-invalid", "true");
     expect(input).not.toHaveFocus();
+  });
+
+  function CodeHarness({ codes, onChange }: { codes: string[]; onChange: (value: string) => void }) {
+    const [value, setValue] = useState("");
+    return (
+      <table><tbody><tr>
+        <td><LookupAutocomplete
+          rowIndex={0}
+          lookup={{ fieldKey: "colorCode", codeProperty: "code", label: "Code" }}
+          records={codes.map((code) => ({ code }))}
+          value={value}
+          onValueChange={(next) => { setValue(next); onChange(next); }}
+          isEnabled isLoading={false} error=""
+        /></td>
+        <td><input aria-label="After" /></td>
+      </tr></tbody></table>
+    );
+  }
+
+  // The user report: a complete code typed then Tab used to disappear.
+  it.each([
+    ["26C", ["26", "26C", "26L"], "26C"],
+    ["0-C", ["0-C", "0-L"], "0-C"],
+    ["01C", ["01", "01C"], "01C"],
+    ["26c", ["26C", "26L"], "26C"],
+    ["5Y6/4", ["5Y6/1", "5Y6/4"], "5Y6/4"],
+    ["5Y6", ["5Y6/1", "5Y6/4"], "5Y6/1"],
+    ["2", ["1", "2", "3"], "2"],
+  ])("keeps typed %s on Tab and moves on", async (typed, codes, expected) => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(<CodeHarness codes={codes} onChange={change} />);
+    const input = screen.getByRole("combobox");
+    await user.type(input, typed);
+    await user.tab();
+    expect(change).toHaveBeenLastCalledWith(expected);
+    expect(input).toHaveValue(expected);
+    expect(screen.getByLabelText("After")).toHaveFocus();
+  });
+
+  it("keeps a fully typed code when the user clicks away", async () => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(<CodeHarness codes={["5Y6/1", "5Y6/4"]} onChange={change} />);
+    const input = screen.getByRole("combobox");
+    await user.type(input, "5Y6/4");
+    await user.click(screen.getByLabelText("After"));
+    expect(change).toHaveBeenLastCalledWith("5Y6/4");
+    expect(input).toHaveValue("5Y6/4");
+  });
+
+  it("drops typed and pasted spaces in a lookup cell", async () => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    render(<CodeHarness codes={["26C"]} onChange={change} />);
+    const input = screen.getByRole("combobox");
+    await user.type(input, " 2 6");
+    expect(input).toHaveValue("26");
+    await user.paste("C ");
+    expect(input).toHaveValue("26C");
+    await user.tab();
+    expect(change).toHaveBeenLastCalledWith("26C");
   });
 
   it("keeps text with no match for validation", async () => {
