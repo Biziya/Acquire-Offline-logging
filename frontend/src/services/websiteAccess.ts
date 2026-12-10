@@ -16,7 +16,7 @@ import { readValue, SESSION_STORE, writeValue } from "./IndexDB/rawLithoDatabase
  * never been verified on this browser is "unverified" until the backend
  * answers.
  */
-export type WebsiteAccessStatus = "allowed" | "denied" | "unverified";
+type WebsiteAccessStatus = "allowed" | "denied" | "unverified";
 
 export interface WebsiteAccess {
   status: WebsiteAccessStatus;

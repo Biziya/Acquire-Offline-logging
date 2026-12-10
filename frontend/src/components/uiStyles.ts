@@ -35,7 +35,7 @@ export const OUTLINE_BUTTON = [
   FOCUS_RING,
 ].join(" ");
 
-export const OUTLINE_BUTTON_NAVY =
+const OUTLINE_BUTTON_NAVY =
   "text-rl-navy enabled:hover:border-rl-navy enabled:hover:bg-rl-navy-soft";
 
 export const OUTLINE_BUTTON_DISABLED =
@@ -53,12 +53,6 @@ export const PRIMARY_BUTTON = [
   FOCUS_RING,
   "enabled:hover:bg-rl-navy-dark enabled:active:translate-y-px enabled:active:bg-rl-navy-darker",
   "disabled:cursor-not-allowed disabled:opacity-55",
-].join(" ");
-
-// Outline red: actions that remove data (Remove last row).
-export const DANGER_BUTTON = [
-  `${OUTLINE_BUTTON} ${OUTLINE_BUTTON_DISABLED} ${ACTION_SIZE} px-3`,
-  "text-rl-danger enabled:hover:border-rl-danger enabled:hover:bg-rl-danger-soft",
 ].join(" ");
 
 // Filled red: the confirm button of a dialog that removes data.

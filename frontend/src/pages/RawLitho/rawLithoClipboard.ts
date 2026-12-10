@@ -20,7 +20,7 @@ export interface CellEdit extends CellRef {
   value: string;
 }
 
-export type PasteIssue =
+type PasteIssue =
   | "pasteShapeMismatch"
   | "pasteOutOfRange"
   | "pasteNotEditable"
@@ -33,7 +33,7 @@ const COLUMN_KEYS: readonly RowField[] = tableColumns.map(
   (column) => column.key,
 );
 
-export { isSameCell, mergeCells, formatRowNumbers } from "../../components/dataTable/tableSelection";
+export { formatRowNumbers } from "../../components/dataTable/tableSelection";
 
 const idsOf = (rows: readonly RawLithoRow[]) => rows.map((row) => String(row.id));
 
@@ -42,10 +42,6 @@ const idsOf = (rows: readonly RawLithoRow[]) => rows.map((row) => String(row.id)
  * bound to Raw Litho's rows and visible columns. Rows span the full `rows`
  * order, including rows scrolled out of the rendered window.
  */
-export function getCellRange(rows: readonly RawLithoRow[], anchor: CellRef, target: CellRef) {
-  return shared.getCellRange(idsOf(rows), COLUMN_KEYS, anchor, target);
-}
-
 /* Every visible cell of one row (a click on the row number). */
 export function getRowCells(rowId: string): CellRef[] {
   return shared.getRowCells(rowId, COLUMN_KEYS);

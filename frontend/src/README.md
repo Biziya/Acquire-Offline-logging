@@ -9,7 +9,7 @@ src/
 ├── main.tsx            entry point: StrictMode, HashRouter, css/index.css, sets document.title
 ├── App.tsx             access check, then the sidebar and the routes
 ├── appVersion.d.ts     declares __APP_VERSION__ (package.json version, shown in the sidebar)
-├── assets/             images that nothing imports
+├── assets/             badrakh-logo.png (not imported yet, kept)
 ├── components/         UI shared by the shell and several pages
 │   ├── Sidebar.tsx            navigation, signed-in user, backend status, version
 │   ├── StatusIndicator.tsx    polls GET /api/status

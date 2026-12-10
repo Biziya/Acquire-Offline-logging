@@ -7,7 +7,6 @@ import {
   getFullySelectedRowIds,
   getRowCells,
   getRowRange,
-  mergeCells,
 } from "../src/pages/RawLitho/rawLithoClipboard";
 import { tableColumns } from "../src/pages/RawLitho/constants";
 import {
@@ -15,6 +14,7 @@ import {
   getCellRange,
   getCellRefFromElement,
   getFullySelectedRowIds as getSharedFullRows,
+  mergeCells,
 } from "../src/components/dataTable/tableSelection";
 import { createSchemaRow } from "../src/types/rawLithoSchema";
 

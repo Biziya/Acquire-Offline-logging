@@ -2,7 +2,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { RowId } from "../../types/domain";
 type TableKeyEvent = KeyboardEvent | ReactKeyboardEvent<HTMLElement>;
 
-export const EDITABLE_SELECTOR = [
+const EDITABLE_SELECTOR = [
   'input:not([disabled]):not([readonly]):not([type="hidden"])',
   "select:not([disabled])",
   "textarea:not([disabled]):not([readonly])",
@@ -167,7 +167,7 @@ export function canLeaveCell(
     : selectionStart === String(element.value ?? "").length;
 }
 
-export function shouldClearCell(element: EventTarget | null) {
+function shouldClearCell(element: EventTarget | null) {
   if (!(
     element instanceof HTMLInputElement ||
     element instanceof HTMLTextAreaElement

@@ -115,7 +115,7 @@ function isSameRow(source: Record<string, unknown>, normalized: RawLithoRow) {
  */
 const knownNormalRows = new WeakSet<object>();
 
-export function normalizeRawLithoRows(rows: unknown): RawLithoRow[] {
+function normalizeRawLithoRows(rows: unknown): RawLithoRow[] {
   const usedIds = new Set<string>();
   const sourceRows: unknown[] = Array.isArray(rows) ? rows : [];
 
