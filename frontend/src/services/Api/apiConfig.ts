@@ -1,6 +1,6 @@
-import { env } from "../../config/env";
+import { apiBaseUrl } from "../../config/env";
 
 export function buildApiUrl(path: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${env.apiBaseUrl}${normalizedPath}`;
+  return `${apiBaseUrl}${normalizedPath}`;
 }

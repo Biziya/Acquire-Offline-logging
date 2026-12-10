@@ -5,6 +5,13 @@ import App from "../src/App";
 import { uiConfig } from "../src/config/uiConfig";
 import { stubDesktopViewport } from "./viewport";
 
+// Raw Extraction is hidden by default; this file runs with it shown
+// (VITE_ENABLE_RAW_EXTRACTION=true). navigationHidden.test.tsx covers "off".
+// Hoisted so the flag is set before App and the sidebar are imported.
+vi.hoisted(() => {
+  vi.stubEnv("VITE_ENABLE_RAW_EXTRACTION", "true");
+});
+
 // The Raw Litho table is virtualized: give jsdom a desktop-sized box.
 stubDesktopViewport();
 
@@ -60,8 +67,8 @@ describe("Application navigation", () => {
     expect(screen.getByRole("heading", { name: "Database Viewer page" })).toBeInTheDocument();
   });
 
-  it("opens Raw Extraction at its route", () => {
+  it("opens Raw Extraction at its route (lazy-loaded)", async () => {
     renderAt("/raw-extraction");
-    expect(screen.getByRole("heading", { name: "Raw Extraction page" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Raw Extraction page" })).toBeInTheDocument();
   });
 });

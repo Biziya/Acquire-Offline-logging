@@ -60,7 +60,7 @@ Page READMEs: [Raw Litho](pages/RawLitho/README.md),
 | Route | Component |
 | --- | --- |
 | `/raw-litho` | `pages/RawLitho/RawLitho.tsx` |
-| `/raw-extraction` | `pages/RawExtraction/RawExtraction.tsx` |
+| `/raw-extraction` | `pages/RawExtraction/RawExtraction.tsx`, lazy-loaded, only when `VITE_ENABLE_RAW_EXTRACTION=true` (otherwise redirects to `/raw-litho`) |
 | `/upload-data` | `pages/UploadData/UploadData.tsx` |
 | `/database-viewer` | `pages/DatabaseViewer/DatabaseViewer.tsx` |
 | `/` and anything else | redirects to `/raw-litho` |

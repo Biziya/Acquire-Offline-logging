@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import StatusIndicator from "./StatusIndicator";
 import { uiConfig } from "../config/uiConfig";
 import { APP_VERSION } from "../config/version";
+import { isRawExtractionEnabled } from "../config/env";
 
 const ICON = "size-5 shrink-0";
 // min-w-0 + truncate: while the sidebar animates open, a label never pushes
@@ -149,14 +150,17 @@ function Sidebar() {
           {!collapsed && <span className={LABEL}>Raw Litho</span>}
         </NavLink>
 
-        <NavLink
-          to="/raw-extraction"
-          className={linkClassName}
-          aria-label={collapsed ? "Raw Extraction" : undefined}
-        >
-          <RawExtractionIcon />
-          {!collapsed && <span className={LABEL}>Raw Extraction</span>}
-        </NavLink>
+        {/* Hidden unless VITE_ENABLE_RAW_EXTRACTION=true (config/env.ts). */}
+        {isRawExtractionEnabled && (
+          <NavLink
+            to="/raw-extraction"
+            className={linkClassName}
+            aria-label={collapsed ? "Raw Extraction" : undefined}
+          >
+            <RawExtractionIcon />
+            {!collapsed && <span className={LABEL}>Raw Extraction</span>}
+          </NavLink>
+        )}
 
         <NavLink
           to="/database-viewer"

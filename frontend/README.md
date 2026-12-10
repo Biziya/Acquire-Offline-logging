@@ -31,6 +31,7 @@ defaults). Copy `.env.example` to `.env.local` to change the defaults:
 | --- | --- | --- |
 | `VITE_API_PROXY_TARGET` | `npm run dev` | Backend address for the dev proxy. Default `http://localhost:7047`. |
 | `VITE_API_BASE_URL` | production build | Origin of the API. Leave it empty when the frontend and `/api` are served from the same origin. |
+| `VITE_ENABLE_RAW_EXTRACTION` | build | `true` shows the Raw Extraction page. Default `false`: no sidebar link, no route, and the page is left out of the build. Hiding is not security; restrict the backend if the data is sensitive. |
 
 Serving both from one origin is the simplest setup. A cross-origin API would
 need a CORS policy that allows credentials, since every request sends Windows
