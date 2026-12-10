@@ -119,12 +119,12 @@ describe("document operations", () => {
       new Set(["legacy-id", "second"]),
     );
   });
-  it("reverts an invalid committed depth, then sorts whole rows by depth", () => {
+  it("keeps an inverted committed depth and reports it, then sorts whole rows by depth", () => {
     const source = complete();
     const edited = editRow(source, "legacy-id", "lithoFrom", "20");
-    const result = commitDepth(edited, "legacy-id", "lithoFrom", "10");
-    expect(result.reverted).toBe(true);
-    expect(result.document.rows[0]?.lithoFrom).toBe("10");
+    const result = commitDepth(edited, "legacy-id");
+    expect(result.inverted).toBe(true);
+    expect(result.document.rows[0]?.lithoFrom).toBe("20");
     source.rows.push({
       ...createSchemaRow("shallow"),
       lithoFrom: "2",

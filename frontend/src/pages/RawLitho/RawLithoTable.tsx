@@ -72,7 +72,7 @@ interface RawLithoTableProps {
   lookupData: LookupData;
   lookupStatus: LookupStatuses;
   onRowChange: RowChange;
-  onDepthCommit: RowChange;
+  onDepthCommit: (rowId: RowId) => void;
   onPasteCells: (edits: CellEdit[]) => void;
   showToast: Notify;
   onAddRow: () => AddRowResult;

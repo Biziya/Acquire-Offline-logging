@@ -130,11 +130,11 @@ export function useRawLithoWorkspace({
   );
   const updateRow = (id: RowId, field: RowField, value: string) =>
     commitDocument(editRow(documentRef.current, id, field, value));
-  const commitDepthEdit = (id: RowId, field: RowField, previous: string) => {
+  const commitDepthEdit = (id: RowId) => {
     if (!canEdit(draftKey)) return;
-    const result = commitDepth(documentRef.current, id, field, previous);
+    const result = commitDepth(documentRef.current, id);
     commitDocument(result.document);
-    if (result.reverted) showToast(TOAST_NOTIFICATIONS.invalidDepthRange);
+    if (result.inverted) showToast(TOAST_NOTIFICATIONS.invalidDepthRange);
   };
 
   /* One atomic, validated, sorted edit; autosaved like any other change. */

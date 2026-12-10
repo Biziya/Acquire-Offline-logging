@@ -210,7 +210,10 @@ and stops at the first problem:
 | 2 | a depth is not a number, or From is greater than To | Litho To |
 | 3 | its From / To interval overlaps another row | Litho To |
 
-Committing a depth that makes From greater than To puts the previous depth back.
+A depth that makes From greater than or equal to To is kept as typed. Both
+depth cells turn red with the tooltip "From must be less than To." and a toast
+shows when you leave the cell. Add row and Save JSON stay blocked until it is
+fixed. The full list of fill rules is in [`Constraints.md`](../../../../Constraints.md).
 
 ### Overlapping intervals
 
@@ -385,7 +388,7 @@ toast shows at a time. How long it stays depends on its type
 | `deleteFailed` | Couldn't delete. Try again. | error |
 | `undoDone` | Restored | success |
 | `undoUnavailable` | Can't undo: the table has changed since. | warning |
-| `invalidDepthRange` | From must be less than To. The previous depth was kept. | warning |
+| `invalidDepthRange` | From must be less than To. Fix the red depth cells. | warning |
 | `invalidLookupValue` | Some codes aren't in their list. Fix them, then save. | warning |
 | `cellsCopied` | Cells copied | info |
 | `invalidPasteValue` | Some pasted values don't fit these columns. Nothing was pasted. | warning |

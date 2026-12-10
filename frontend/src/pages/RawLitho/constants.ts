@@ -143,7 +143,7 @@ export const TOAST_NOTIFICATIONS = {
     type: "warning",
   },
   invalidDepthRange: {
-    message: "From must be less than To. The previous depth was kept.",
+    message: "From must be less than To. Fix the red depth cells.",
     type: "warning",
   },
   invalidLookupValue: {

@@ -8,6 +8,7 @@ import { createSchemaRow } from "../src/types/rawLithoSchema";
 import { createRawLithoDocument } from "../src/pages/RawLitho/rawLithoHelpers";
 import {
   CONDITIONAL_RULE_MESSAGES as MESSAGES,
+  DEPTH_RANGE_MESSAGE,
   findConditionalRuleIssues,
   findFirstConditionalRuleIssue,
   hasValue,
@@ -272,5 +273,44 @@ describe("conditional rules in the Raw Litho table", () => {
     expect(cell("OX, row 1")).toHaveValue("2");
     // Still selected (blue), but the rule message stays on the cell.
     expect(cellOf("OX, row 1")).toHaveAttribute("title", MESSAGES.oxMustBeEmpty);
+  });
+});
+
+describe("From / To order in the Raw Litho table", () => {
+  const FROM = "Litho From (m), row 1";
+  const TO = "Litho To (m), row 1";
+
+  it("keeps an inverted range as typed and marks both depth cells red", async () => {
+    const user = await openTable([storedRow("r1", 101, 120)]);
+    expectNoRuleError(FROM);
+
+    await user.click(cell(FROM));
+    await user.clear(cell(FROM));
+    await user.type(cell(FROM), "111");
+    await user.click(cell(TO));
+    await user.clear(cell(TO));
+    await user.type(cell(TO), "101");
+    await user.tab();
+
+    expect(cell(FROM)).toHaveValue(111);
+    expect(cell(TO)).toHaveValue(101);
+    expectRuleError(FROM, DEPTH_RANGE_MESSAGE);
+    expectRuleError(TO, DEPTH_RANGE_MESSAGE);
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "From must be less than To. Fix the red depth cells." }),
+    );
+
+    await user.click(cell(TO));
+    await user.clear(cell(TO));
+    await user.type(cell(TO), "130");
+    await user.tab();
+    expectNoRuleError(FROM);
+    expectNoRuleError(TO);
+  });
+
+  it("marks a zero-length interval", async () => {
+    await openTable([storedRow("r1", 12, 12)]);
+    expectRuleError(FROM, DEPTH_RANGE_MESSAGE);
+    expectRuleError(TO, DEPTH_RANGE_MESSAGE);
   });
 });

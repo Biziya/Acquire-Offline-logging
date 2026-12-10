@@ -33,3 +33,8 @@ Node.js and blocks when it cannot run. If a skill is blocked with "node: not
 found", tell the user to install Node.js (https://nodejs.org); if it is blocked
 with "Cannot find module ... check-gstack.cjs", the hook file is missing from
 this checkout. Do not work around either block.
+
+## Table fill rules
+
+What the Raw Litho and Upload Data tables accept is defined in `Constraints.md`.
+Follow it, and update it in the same change whenever a rule changes.

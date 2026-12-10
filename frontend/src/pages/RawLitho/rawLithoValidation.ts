@@ -58,6 +58,16 @@ export function isInvertedDepthRange(row: RawLithoRow | undefined) {
   return Number(row?.lithoFrom) > Number(row?.lithoTo);
 }
 
+export const DEPTH_RANGE_MESSAGE = "From must be less than To.";
+
+/*
+ * Both depths are numbers but do not make an interval: From above To, or the
+ * same depth twice (12–12). The row shows both depth cells in red.
+ */
+export function hasInvalidDepthRange(row: RawLithoRow | undefined) {
+  return isValidDepth(row?.lithoFrom) && isValidDepth(row?.lithoTo) && !isValidDepthRange(row);
+}
+
 export function normalizeLookupCode(value: unknown) {
   if (value === null || value === undefined) return "";
 

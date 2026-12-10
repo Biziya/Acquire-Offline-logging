@@ -54,19 +54,15 @@ export function sortDocument(lithoDocument: RawLithoDocument): RawLithoDocument 
     : touchRawLithoDocument(lithoDocument, { rows });
 }
 
-export function commitDepth(
-  lithoDocument: RawLithoDocument,
-  rowId: RowId,
-  field: RowField,
-  previousValue: string,
-) {
+/*
+ * A settled depth re-sorts the rows. An inverted From / To is kept as typed so
+ * the row can show it in red; `inverted` tells the caller to warn.
+ */
+export function commitDepth(lithoDocument: RawLithoDocument, rowId: RowId) {
   const row = lithoDocument.rows.find((item) => item.id === rowId);
-  const reverted = isInvertedDepthRange(row);
   return {
-    document: sortDocument(
-      reverted ? editRow(lithoDocument, rowId, field, previousValue) : lithoDocument,
-    ),
-    reverted,
+    document: sortDocument(lithoDocument),
+    inverted: isInvertedDepthRange(row),
   };
 }
 

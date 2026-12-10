@@ -4,8 +4,9 @@ import type {
   LookupData,
   LookupStatuses,
   RowChange,
+  RowId,
 } from "../../types/domain";
-import { memo, useRef } from "react";
+import { memo } from "react";
 import LookupAutocomplete from "./LookupAutocomplete";
 import { removeWhitespace } from "../../utils/format";
 import {
@@ -19,7 +20,12 @@ import { rawLithoConfig } from "./config";
 import { CELL_INPUT } from "../../components/dataTableStyles";
 import { BODY_CELL, bodyRowClass } from "../../components/dataTableStyles";
 import { RAW_LITHO_LOOKUP_BY_FIELD } from "../../services/rawLithoLookupConfig";
-import { findConditionalRuleIssues, hasValue } from "./rawLithoValidation";
+import {
+  DEPTH_RANGE_MESSAGE,
+  findConditionalRuleIssues,
+  hasInvalidDepthRange,
+  hasValue,
+} from "./rawLithoValidation";
 import { DEPTH_FIELDS } from "../../types/rawLithoSchema";
 import RowHeaderCell from "../../components/dataTable/RowHeaderCell";
 
@@ -29,7 +35,7 @@ interface RawLithoRowProps {
   lookupData: LookupData;
   lookupStatus: LookupStatuses;
   onRowChange: RowChange;
-  onDepthCommit: RowChange;
+  onDepthCommit: (rowId: RowId) => void;
   isEnabled: boolean;
   hasOverlappingInterval?: boolean;
   selectedColumns?: ReadonlySet<RowField>;
@@ -98,14 +104,18 @@ function RawLithoRow({
   selectedColumns,
   isRowSelected = false,
 }: RawLithoRowProps) {
-  const valueBeforeEdit = useRef<Partial<Record<RowField, string>>>({});
-  // Conditional rules on this row's current values (rawLithoValidation.ts);
-  // re-evaluated on every change of the row, however it was made.
+  // Conditional rules and the From < To check on this row's current values
+  // (rawLithoValidation.ts); re-evaluated on every change of the row, however
+  // it was made.
   const ruleMessages = new Map<RowField, string>(
     isEnabled
       ? findConditionalRuleIssues(row).map((issue) => [issue.field, issue.message])
       : [],
   );
+  if (isEnabled && hasInvalidDepthRange(row)) {
+    ruleMessages.set("lithoFrom", DEPTH_RANGE_MESSAGE);
+    ruleMessages.set("lithoTo", DEPTH_RANGE_MESSAGE);
+  }
 
   /*
    * Tells the workspace a depth value has settled, which is what triggers the
@@ -114,7 +124,7 @@ function RawLithoRow({
   function commitDepth(columnKey: RowField) {
     if (!DEPTH_FIELDS.has(columnKey)) return;
 
-    onDepthCommit(row.id, columnKey, valueBeforeEdit.current[columnKey] ?? "");
+    onDepthCommit(row.id);
   }
 
   return (
@@ -187,13 +197,8 @@ function RawLithoRow({
                 }
                 value={row[column.key]}
                 required={isRequired}
-                aria-invalid={isDuplicateCell || undefined}
+                aria-invalid={isDuplicateCell || ruleMessage !== undefined || undefined}
                 aria-label={`${column.label}, row ${rowIndex + 1}`}
-                onFocus={() => {
-                  if (DEPTH_FIELDS.has(column.key)) {
-                    valueBeforeEdit.current[column.key] = row[column.key];
-                  }
-                }}
                 onKeyDown={(event) => {
                   if (isClearCellRequest(event)) {
                     event.preventDefault();
