@@ -1,7 +1,8 @@
+import type { Drillhole } from "../../types/domain";
 import { isDrillhole } from "../../types/validation";
 import { buildApiUrl } from "./apiConfig";
 
-export async function getDrillholes(signal?: AbortSignal) {
+export async function getDrillholes(signal?: AbortSignal): Promise<Drillhole[]> {
   // Windows credentials: the backend may read as the signed-in user.
   const response = await fetch(buildApiUrl("/api/drillholes"), {
     credentials: "include",

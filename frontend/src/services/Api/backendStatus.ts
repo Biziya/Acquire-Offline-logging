@@ -1,7 +1,9 @@
 import { isRecord } from "../../types/validation";
 import { buildApiUrl } from "./apiConfig";
 
-export async function getBackendStatus(signal?: AbortSignal) {
+export async function getBackendStatus(
+  signal?: AbortSignal,
+): Promise<Record<string, unknown>> {
   const response = await fetch(buildApiUrl("/api/status"), {
     method: "GET",
     headers: {

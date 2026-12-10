@@ -24,7 +24,8 @@ relative `/api/...` URLs, and `vite.config.ts` proxies `/api` to the backend.
 The proxy keeps a single connection open to the backend because Windows
 authentication (NTLM) authenticates a connection, not a single request.
 
-Copy `.env.example` to `.env.local` to change the defaults:
+Runtime variables are read in one place, `src/config/env.ts` (typed, with
+defaults). Copy `.env.example` to `.env.local` to change the defaults:
 
 | Variable | Used | Meaning |
 | --- | --- | --- |
@@ -53,8 +54,8 @@ Lint the source and tests with:
 npx eslint src tests
 ```
 
-`npm run lint` (and therefore `npm run check`) runs `eslint .`, which also
-lints the committed build output in `publish/` and reports errors there.
+`npm run lint` (and therefore `npm run check`) runs `eslint .`. The committed
+build output in `publish/` is ignored (`eslint.config.mjs`).
 
 ## Building for deployment
 
