@@ -65,8 +65,9 @@ build output in `publish/` is ignored (`eslint.config.mjs`).
 npm run build -- --outDir publish
 ```
 
-The app version shown in the sidebar comes from `version` in `package.json`
-(`appVersion.ts`, injected as `__APP_VERSION__`).
+The app version shown in the sidebar is `APP_VERSION` in
+`src/config/version.ts` (4-part, e.g. 1.0.0.1). `package.json` keeps the
+3-part semver npm requires. Record each release in `CHANGELOG.md`.
 
 ## Known limits
 

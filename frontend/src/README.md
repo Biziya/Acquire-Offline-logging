@@ -8,7 +8,6 @@ A map of `src/`. Setup and scripts are in the [frontend README](../README.md).
 src/
 ├── main.tsx            entry point: StrictMode, HashRouter, css/index.css, sets document.title
 ├── App.tsx             access check, then the sidebar and the routes
-├── appVersion.d.ts     declares __APP_VERSION__ (package.json version, shown in the sidebar)
 ├── assets/             badrakh-logo.png (not imported yet, kept)
 ├── components/         UI shared by the shell and several pages
 │   ├── Sidebar.tsx            navigation, signed-in user, backend status, version
@@ -26,7 +25,9 @@ src/
 ├── config/
 │   ├── yamlConfig.ts   createConfigReader, the strict reader for config.yaml files
 │   ├── ui.yaml         app-wide settings: appName, toast durations
-│   └── uiConfig.ts     typed, validated copy of ui.yaml
+│   ├── uiConfig.ts     typed, validated copy of ui.yaml
+│   ├── env.ts          every runtime VITE_* variable, typed, with defaults
+│   └── version.ts      APP_VERSION, shown at the bottom of the sidebar
 ├── css/index.css       Tailwind entry, rl-* design tokens, keyframes, base layer
 ├── hooks/
 │   ├── useAccessCheck.ts            website access (AD group), rechecked over time

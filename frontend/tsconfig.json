@@ -24,7 +24,6 @@
   "include": [
     "src",
     "tests",
-    "appVersion.ts",
     "vite.config.ts",
     "vitest.config.ts"
   ]
