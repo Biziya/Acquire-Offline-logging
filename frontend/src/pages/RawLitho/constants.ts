@@ -146,6 +146,10 @@ export const TOAST_NOTIFICATIONS = {
     message: "From must be less than To. Fix the red depth cells.",
     type: "warning",
   },
+  conditionalRule: {
+    message: "Fix the red cell of the last row before adding a row.",
+    type: "warning",
+  },
   invalidLookupValue: {
     message: "Some codes aren't in their list. Fix them, then save.",
     type: "warning",

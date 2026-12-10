@@ -314,3 +314,22 @@ describe("From / To order in the Raw Litho table", () => {
     expectRuleError(TO, DEPTH_RANGE_MESSAGE);
   });
 });
+
+describe("conditional rules block Add row", () => {
+  it("refuses a new row while the last row breaks a rule, and adds it once fixed", async () => {
+    const user = await openTable([storedRow("r1", 0, 10, { lithoCode: "CA-" })]);
+
+    await user.click(screen.getByRole("button", { name: "Add row" }));
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({ message: `${MESSAGES.caRequired} Fix it before adding a row.` }),
+    );
+    expect(screen.queryByLabelText("Litho Code, row 2")).not.toBeInTheDocument();
+    await waitFor(() => expect(cell("CA, row 1")).toHaveFocus());
+
+    select("CA, row 1");
+    paste("CA, row 1", "1");
+    clearSelection();
+    await user.click(screen.getByRole("button", { name: "Add row" }));
+    await waitFor(() => expect(cell("Litho Code, row 2")).toBeInTheDocument());
+  });
+});

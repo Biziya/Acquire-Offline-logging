@@ -84,7 +84,7 @@ Where it's enforced: `LookupAutocomplete.tsx`, and `canonicalizeLookupCodes` and
 - Codes match exactly: case matters, and spaces around them are ignored.
 - A rule is checked on the row's final values, however they were entered: typing, a list, paste or import.
 - Nothing is filled in or cleared for you.
-- A broken rule does not stop editing or autosave.
+- A broken rule does not stop typing, paste or autosave, but it **blocks Add row** (section 7) and Save JSON (section 9). It is checked once the required cells are filled.
 
 Where it's enforced: `CONDITIONAL_RULE_CODES` and `findConditionalRuleIssues` in validation.
 
@@ -99,13 +99,14 @@ Where it's enforced: `COMMENT_FIELD_KEYS` in `constants.ts`, and `normalizeField
 
 ## 7. Adding a row (F4, Add row, Tab or ↓ from the last cell)
 
-The last row is checked in this order. The first problem stops the add and puts the caret on the cell to fix.
+The last row is checked in this order. The first problem stops the add, shows a toast and puts the caret on the cell to fix. For a conditional rule the toast gives the rule, e.g. "CA is required for this Litho code. Fix it before adding a row."
 
 | Order | Problem | Caret goes to |
 | --- | --- | --- |
 | 1 | a required cell is empty | the first empty required cell |
 | 2 | a depth is not a number, or From is not less than To | Litho To |
 | 3 | the interval overlaps another row | Litho To |
+| 4 | a conditional rule (section 5) is broken | the red cell (OM Facies, OM, CA or OX) |
 
 The new row gets:
 - **Litho From:** the previous row's Litho To.

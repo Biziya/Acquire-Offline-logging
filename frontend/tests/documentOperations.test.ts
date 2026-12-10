@@ -246,6 +246,28 @@ describe("interval overlap", () => {
     expect(findOverlappingIntervalRowIds(rows)).toEqual(new Set(["long", "a", "b"]));
   });
 
+  it.each([
+    [{ lithoCode: "01M" }, "omFacies"],
+    [{ om: "1" }, "omFacies"],
+    [{ omFacies: "A" }, "om"],
+    [{ lithoCode: "CA-" }, "ca"],
+    [{ redoxCode: "O", ox: "" }, "ox"],
+    [{ redoxCode: "Gr", ox: "2" }, "ox"],
+  ])("refuses to add a row while the last row breaks a conditional rule (%o)", (change, field) => {
+    const source = complete();
+    source.rows[0] = { ...source.rows[0]!, ...change };
+    const operation = addDocumentRow(source);
+    expect(operation.issue).toMatchObject({ issue: "conditionalRule", fieldKey: field });
+    expect(operation.issue?.message).toBeTruthy();
+    expect(operation.result).toMatchObject({ created: false, focusField: field });
+  });
+
+  it("checks required fields before conditional rules", () => {
+    const source = complete();
+    source.rows[0] = { ...source.rows[0]!, lithoCode: "CA-", colorCode: "" };
+    expect(addDocumentRow(source).issue).toMatchObject({ issue: "missingRequiredFields", fieldKey: "colorCode" });
+  });
+
   it("refuses to add a row after an overlapping last row", () => {
     const source = complete();
     const first = source.rows[0]!;

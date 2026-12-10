@@ -151,7 +151,14 @@ export function useRawLithoWorkspace({
   const tryAddRow = (): AddRowResult => {
     if (!canEdit(draftKey)) return { created: false };
     const operation = addDocumentRow(documentRef.current);
-    if (operation.issue) showToast(TOAST_NOTIFICATIONS[operation.issue.issue]);
+    if (operation.issue) {
+      const toast = TOAST_NOTIFICATIONS[operation.issue.issue];
+      showToast(
+        operation.issue.message
+          ? { ...toast, message: `${operation.issue.message} Fix it before adding a row.` }
+          : toast,
+      );
+    }
     if (operation.result.created) {
       commitDocument(operation.document);
       showToast(TOAST_NOTIFICATIONS.rowAdded);

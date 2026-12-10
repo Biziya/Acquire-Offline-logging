@@ -209,6 +209,7 @@ and stops at the first problem:
 | 1 | a required field is empty | the first empty required field |
 | 2 | a depth is not a number, or From is greater than To | Litho To |
 | 3 | its From / To interval overlaps another row | Litho To |
+| 4 | a conditional rule is broken | the red cell (OM Facies, OM, CA or OX) |
 
 A depth that makes From greater than or equal to To is kept as typed. Both
 depth cells turn red with the tooltip "From must be less than To." and a toast
@@ -245,7 +246,7 @@ pasted and imported codes are stored as their list spells them
 `01M`. The cell that
 must change turns red and its tooltip gives the message. The page never fills
 in or clears a value for you. A broken rule does not stop editing or autosave;
-it only blocks Save JSON. Upload Data treats it as a blocking error.
+it blocks Add row (the caret goes to the red cell) and Save JSON. Upload Data treats it as a blocking error.
 
 ### Lookup codes
 
@@ -382,6 +383,7 @@ toast shows at a time. How long it stays depends on its type
 | `draftSaveFailed` | Couldn't save your last edit on this PC. Keep this page open and try again. | error |
 | `draftLoadFailed` | Couldn't load the saved rows for this drillhole. Reload the page to try again. | error |
 | `missingRequiredFields` | Fill in the required (*) cells of the last row first | warning |
+| `conditionalRule` | The rule's own message plus "Fix it before adding a row." (e.g. "CA is required for this Litho code. Fix it before adding a row.") | warning |
 | `overlappingInterval` | This From / To interval overlaps another row. Intervals may only touch at their ends. | warning |
 | `rowsRemoved` | 3 rows deleted (count filled in), with Undo | success |
 | `cellsCleared` | 12 cells cleared (count filled in), with Undo | success |

@@ -87,11 +87,16 @@ export interface ToastState extends ToastNotification {
 export type Notify = (notification: ToastNotification) => void;
 
 export type RowIssueKind =
-  "missingRequiredFields" | "invalidDepthRange" | "overlappingInterval";
+  | "missingRequiredFields"
+  | "invalidDepthRange"
+  | "overlappingInterval"
+  | "conditionalRule";
 
 export interface RowIssue {
   issue: RowIssueKind;
   fieldKey: RowField;
+  /* The broken rule's own text, for a conditional rule. */
+  message?: string;
 }
 
 export type AddRowResult =

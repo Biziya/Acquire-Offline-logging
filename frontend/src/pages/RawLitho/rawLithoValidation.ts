@@ -150,6 +150,7 @@ export const ROW_VALIDATION_ISSUES = Object.freeze({
   missingRequiredFields: "missingRequiredFields",
   invalidDepthRange: "invalidDepthRange",
   overlappingInterval: "overlappingInterval",
+  conditionalRule: "conditionalRule",
 });
 
 /*
@@ -396,6 +397,16 @@ export function findRowIssue(
     return {
       issue: ROW_VALIDATION_ISSUES.overlappingInterval,
       fieldKey: "lithoTo",
+    };
+  }
+
+  /* Checked once the required cells are filled: OM Facies, OM, CA and OX. */
+  const [ruleIssue] = row ? findConditionalRuleIssues(row) : [];
+  if (ruleIssue) {
+    return {
+      issue: ROW_VALIDATION_ISSUES.conditionalRule,
+      fieldKey: ruleIssue.field,
+      message: ruleIssue.message,
     };
   }
 
