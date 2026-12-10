@@ -2,7 +2,7 @@ import { createConfigReader } from "../../config/yamlConfig";
 import configText from "./config.yaml?raw";
 
 /* Typed copy of config.yaml, parsed and validated once at module load. */
-export function readGreetingConfig(text: string) {
+function readGreetingConfig(text: string) {
   const reader = createConfigReader(text, "NewYearGreeting/config.yaml");
   const { root } = reader;
 

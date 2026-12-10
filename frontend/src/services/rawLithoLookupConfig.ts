@@ -68,13 +68,13 @@ export const RAW_LITHO_LOOKUPS = Object.freeze<ApiLookupDefinition[]>([
   },
 ]);
 
-export const GRANULO_HARDNESS_OPTIONS = Object.freeze(
+const GRANULO_HARDNESS_OPTIONS = Object.freeze(
   Array.from({ length: 10 }, (_, digit) =>
     Object.freeze({ code: String(digit) }),
   ),
 );
 
-export const RAW_LITHO_LOCAL_LOOKUPS = Object.freeze<LookupDefinition[]>([
+const RAW_LITHO_LOCAL_LOOKUPS = Object.freeze<LookupDefinition[]>([
   {
     fieldKey: "granulo",
     label: "Granulo",

@@ -32,16 +32,16 @@ import { getDocumentRows, type UploadDocument } from "./uploadDataDocument";
  * Errors block the upload; warnings do not. Pure: no React, no DOM.
  */
 
-export type IssueSeverity = "error" | "warning";
+type IssueSeverity = "error" | "warning";
 export type RowStatus = "valid" | "warning" | "error";
 
-export interface UploadIssue {
+interface UploadIssue {
   severity: IssueSeverity;
   message: string;
   field?: RowField;
 }
 
-export type LookupState = "loading" | "ready" | "unavailable";
+type LookupState = "loading" | "ready" | "unavailable";
 
 export interface UploadLookups {
   records: LookupData;

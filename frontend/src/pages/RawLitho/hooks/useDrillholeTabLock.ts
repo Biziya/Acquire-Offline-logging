@@ -22,7 +22,7 @@ export const DRILLHOLE_LOCK_PREFIX = "raw-litho-drillhole:";
  * A free lock is granted within milliseconds. The grace period also covers
  * this tab's own previous holder letting go (a remount, a quick switch back).
  */
-export const LOCK_GRACE_MS = 300;
+const LOCK_GRACE_MS = 300;
 
 function getLocks(): LockManager | undefined {
   return typeof navigator !== "undefined" ? navigator.locks : undefined;

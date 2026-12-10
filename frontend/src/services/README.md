@@ -30,7 +30,7 @@ services/
 
 `buildApiUrl(path)` returns a relative `/api/...` URL in development, so the
 Vite proxy handles it and CORS never comes up. In production it prefixes
-`VITE_API_BASE_URL` with trailing slashes removed. Every client goes through it,
+`VITE_API_BASE_URL` (read in `src/config/env.ts`) with trailing slashes removed. Every client goes through it,
 and every client except `backendStatus.ts` sends `credentials: "include"` so the
 backend sees the Windows user.
 

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import StatusIndicator from "./StatusIndicator";
 import { uiConfig } from "../config/uiConfig";
+import { APP_VERSION } from "../config/version";
+import { isRawExtractionEnabled } from "../config/env";
 
 const ICON = "size-5 shrink-0";
 // min-w-0 + truncate: while the sidebar animates open, a label never pushes
@@ -9,8 +11,8 @@ const ICON = "size-5 shrink-0";
 const LABEL = "min-w-0 truncate whitespace-nowrap font-semibold";
 // Light focus ring that shows on the dark sidebar.
 const SIDE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-rl-side-text";
-// From package.json, set at build time (vite.config.ts).
-const VERSION_LABEL = `v${__APP_VERSION__}`;
+// src/config/version.ts (npm needs 3-part semver, so package.json stays 1.0.0).
+const VERSION_LABEL = `v${APP_VERSION}`;
 
 function RawLithoIcon() {
   return (
@@ -148,14 +150,17 @@ function Sidebar() {
           {!collapsed && <span className={LABEL}>Raw Litho</span>}
         </NavLink>
 
-        <NavLink
-          to="/raw-extraction"
-          className={linkClassName}
-          aria-label={collapsed ? "Raw Extraction" : undefined}
-        >
-          <RawExtractionIcon />
-          {!collapsed && <span className={LABEL}>Raw Extraction</span>}
-        </NavLink>
+        {/* Hidden unless VITE_ENABLE_RAW_EXTRACTION=true (config/env.ts). */}
+        {isRawExtractionEnabled && (
+          <NavLink
+            to="/raw-extraction"
+            className={linkClassName}
+            aria-label={collapsed ? "Raw Extraction" : undefined}
+          >
+            <RawExtractionIcon />
+            {!collapsed && <span className={LABEL}>Raw Extraction</span>}
+          </NavLink>
+        )}
 
         <NavLink
           to="/database-viewer"

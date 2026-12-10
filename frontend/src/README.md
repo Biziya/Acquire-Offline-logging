@@ -8,8 +8,7 @@ A map of `src/`. Setup and scripts are in the [frontend README](../README.md).
 src/
 ├── main.tsx            entry point: StrictMode, HashRouter, css/index.css, sets document.title
 ├── App.tsx             access check, then the sidebar and the routes
-├── appVersion.d.ts     declares __APP_VERSION__ (package.json version, shown in the sidebar)
-├── assets/             images that nothing imports
+├── assets/             badrakh-logo.png (not imported yet, kept)
 ├── components/         UI shared by the shell and several pages
 │   ├── Sidebar.tsx            navigation, signed-in user, backend status, version
 │   ├── StatusIndicator.tsx    polls GET /api/status
@@ -26,7 +25,9 @@ src/
 ├── config/
 │   ├── yamlConfig.ts   createConfigReader, the strict reader for config.yaml files
 │   ├── ui.yaml         app-wide settings: appName, toast durations
-│   └── uiConfig.ts     typed, validated copy of ui.yaml
+│   ├── uiConfig.ts     typed, validated copy of ui.yaml
+│   ├── env.ts          every runtime VITE_* variable, typed, with defaults
+│   └── version.ts      APP_VERSION, shown at the bottom of the sidebar
 ├── css/index.css       Tailwind entry, rl-* design tokens, keyframes, base layer
 ├── hooks/
 │   ├── useAccessCheck.ts            website access (AD group), rechecked over time
@@ -59,7 +60,7 @@ Page READMEs: [Raw Litho](pages/RawLitho/README.md),
 | Route | Component |
 | --- | --- |
 | `/raw-litho` | `pages/RawLitho/RawLitho.tsx` |
-| `/raw-extraction` | `pages/RawExtraction/RawExtraction.tsx` |
+| `/raw-extraction` | `pages/RawExtraction/RawExtraction.tsx`, lazy-loaded, only when `VITE_ENABLE_RAW_EXTRACTION=true` (otherwise redirects to `/raw-litho`) |
 | `/upload-data` | `pages/UploadData/UploadData.tsx` |
 | `/database-viewer` | `pages/DatabaseViewer/DatabaseViewer.tsx` |
 | `/` and anything else | redirects to `/raw-litho` |

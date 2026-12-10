@@ -24,12 +24,14 @@ relative `/api/...` URLs, and `vite.config.ts` proxies `/api` to the backend.
 The proxy keeps a single connection open to the backend because Windows
 authentication (NTLM) authenticates a connection, not a single request.
 
-Copy `.env.example` to `.env.local` to change the defaults:
+Runtime variables are read in one place, `src/config/env.ts` (typed, with
+defaults). Copy `.env.example` to `.env.local` to change the defaults:
 
 | Variable | Used | Meaning |
 | --- | --- | --- |
 | `VITE_API_PROXY_TARGET` | `npm run dev` | Backend address for the dev proxy. Default `http://localhost:7047`. |
 | `VITE_API_BASE_URL` | production build | Origin of the API. Leave it empty when the frontend and `/api` are served from the same origin. |
+| `VITE_ENABLE_RAW_EXTRACTION` | build | `true` shows the Raw Extraction page. Default `false`: no sidebar link, no route, and the page is left out of the build. Hiding is not security; restrict the backend if the data is sensitive. |
 
 Serving both from one origin is the simplest setup. A cross-origin API would
 need a CORS policy that allows credentials, since every request sends Windows
@@ -53,8 +55,8 @@ Lint the source and tests with:
 npx eslint src tests
 ```
 
-`npm run lint` (and therefore `npm run check`) runs `eslint .`, which also
-lints the committed build output in `publish/` and reports errors there.
+`npm run lint` (and therefore `npm run check`) runs `eslint .`. The committed
+build output in `publish/` is ignored (`eslint.config.mjs`).
 
 ## Building for deployment
 
@@ -64,8 +66,9 @@ lints the committed build output in `publish/` and reports errors there.
 npm run build -- --outDir publish
 ```
 
-The app version shown in the sidebar comes from `version` in `package.json`
-(`appVersion.ts`, injected as `__APP_VERSION__`).
+The app version shown in the sidebar is `APP_VERSION` in
+`src/config/version.ts` (4-part, e.g. 1.0.0.1). `package.json` keeps the
+3-part semver npm requires. Record each release in `CHANGELOG.md`.
 
 ## Known limits
 

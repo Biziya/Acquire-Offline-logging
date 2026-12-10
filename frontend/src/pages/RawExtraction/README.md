@@ -2,6 +2,12 @@
 
 Route: `/raw-extraction`
 
+**Hidden by default.** The sidebar link and the route exist only when
+`VITE_ENABLE_RAW_EXTRACTION=true` (put it in `.env.local`, see
+`src/config/env.ts`). With the flag off the page is not in the build and
+`/raw-extraction` redirects to Raw Litho. This is not access control: if the
+data becomes sensitive, restrict the backend endpoint too.
+
 ## Purpose
 
 The core runs (extraction passes) of one drillhole, laid out like the old

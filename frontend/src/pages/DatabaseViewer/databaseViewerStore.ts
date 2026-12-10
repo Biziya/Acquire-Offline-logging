@@ -3,7 +3,7 @@ import { isAbortError } from "../../types/validation";
 import { getDataViewerRecords } from "../../services/Api/dataViewerApi";
 import type { DataViewerResponse } from "./databaseViewerTypes";
 
-export type DataViewerView =
+type DataViewerView =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "loaded"; data: DataViewerResponse }

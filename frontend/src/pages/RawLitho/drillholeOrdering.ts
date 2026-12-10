@@ -121,7 +121,7 @@ export function pickRecentWorkingHoleIds(
   ]);
 }
 
-export function sortDrillholesByNewestFirst(drillholes: readonly Drillhole[]) {
+function sortDrillholesByNewestFirst(drillholes: readonly Drillhole[]) {
   return [...drillholes].reverse();
 }
 

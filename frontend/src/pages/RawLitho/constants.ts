@@ -41,7 +41,7 @@ export const REQUIRED_COLUMN_KEYS = new Set(REQUIRED_COLUMN_KEY_LIST);
 
 // Values carried over from the previous row when a new row is created.
 // `lithoFrom` is handled separately because it copies the previous `lithoTo`.
-export const ROW_COPY_FIELD_KEYS = Object.freeze<RowField[]>([
+const ROW_COPY_FIELD_KEYS = Object.freeze<RowField[]>([
   "lithoCode",
   "colorCode",
   "redoxCode",
