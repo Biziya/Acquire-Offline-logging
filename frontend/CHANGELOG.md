@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.0.0.2
+
+Refactor groundwork (Phase 2: CI and dead-code removal). The app behaves as
+before.
+
+### Added
+- CI: `.github/workflows/ci.yml` runs `npm run check` and the backend xUnit
+  tests on every push and pull request.
+
+### Fixed
+- `tests/yamlConfig.test.ts` failed on Windows checkouts (CRLF line endings),
+  so `npm run check` was red on a clean tree.
+
 ## v1.0.0.1
 
 Cleanup release. Apart from the two items below, the app behaves as before.
