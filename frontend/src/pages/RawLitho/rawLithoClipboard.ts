@@ -3,6 +3,7 @@ import { RAW_LITHO_LOOKUP_BY_FIELD } from "../../services/rawLithoLookupConfig";
 import { COMMENT_FIELD_KEYS, tableColumns } from "./constants";
 import { normalizeLookupCode, toDepthText } from "./rawLithoValidation";
 import { normalizeFieldValue } from "./rawLithoHelpers";
+import { removeWhitespace } from "../../utils/format";
 import * as shared from "../../components/dataTable/tableSelection";
 
 /*
@@ -197,10 +198,12 @@ function isEditableColumn(columnKey: RowField, lookupData: LookupData) {
  * The value a pasted text becomes in `columnKey`, or null when the cell would
  * reject it. Lookup codes are matched case-insensitively and stored with the
  * lookup's own spelling, as picking a suggestion would. Comments are kept
- * with internal/trailing spaces intact; codes and depths are trimmed.
+ * with internal/trailing spaces intact; every space is removed from codes and
+ * depths ("2 6C" → "26C"), as typing does (Constraints.md §6).
  */
-function toCellValue(columnKey: RowField, text: string, lookupData: LookupData) {
+function toCellValue(columnKey: RowField, pastedText: string, lookupData: LookupData) {
   const lookup = RAW_LITHO_LOOKUP_BY_FIELD[columnKey];
+  const text = COMMENT_FIELD_KEYS.has(columnKey) ? pastedText : removeWhitespace(pastedText);
 
   if (lookup) {
     const code = normalizeLookupCode(text);

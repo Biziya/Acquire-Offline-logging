@@ -46,18 +46,6 @@ export function isValidDepthRange(row: RawLithoRow | undefined) {
   return Number(row?.lithoFrom) < Number(row?.lithoTo);
 }
 
-/*
- * Both depths are present and numeric but the wrong way round. Distinct from
- * `!isValidDepthRange`, which is also true for a half-filled row that the user
- * is still working on.
- */
-export function isInvertedDepthRange(row: RawLithoRow | undefined) {
-  if (!isValidDepth(row?.lithoFrom)) return false;
-  if (!isValidDepth(row?.lithoTo)) return false;
-
-  return Number(row?.lithoFrom) > Number(row?.lithoTo);
-}
-
 export const DEPTH_RANGE_MESSAGE = "From must be less than To.";
 
 /*
@@ -71,7 +59,9 @@ export function hasInvalidDepthRange(row: RawLithoRow | undefined) {
 export function normalizeLookupCode(value: unknown) {
   if (value === null || value === undefined) return "";
 
-  return String(value).trim().toLocaleLowerCase();
+  // toLowerCase, not toLocaleLowerCase: codes match the same on every PC, as
+  // on the server (OrdinalIgnoreCase).
+  return String(value).trim().toLowerCase();
 }
 
 function isUnknownLookupValue(

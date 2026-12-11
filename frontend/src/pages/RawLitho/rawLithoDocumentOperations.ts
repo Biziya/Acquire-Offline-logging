@@ -20,7 +20,7 @@ import {
   findRowIssue,
   getMissingRequiredFields,
   overlapsAnotherInterval,
-  isInvertedDepthRange,
+  hasInvalidDepthRange,
 } from "./rawLithoValidation";
 import { sortRowsByLithoFrom } from "./rawLithoSorting";
 import type { CellEdit, CellRef } from "./rawLithoClipboard";
@@ -55,14 +55,15 @@ export function sortDocument(lithoDocument: RawLithoDocument): RawLithoDocument 
 }
 
 /*
- * A settled depth re-sorts the rows. An inverted From / To is kept as typed so
- * the row can show it in red; `inverted` tells the caller to warn.
+ * A settled depth re-sorts the rows. From not below To (20–10, or 12–12) is
+ * kept as typed so the row can show it in red; `inverted` tells the caller to
+ * warn with a toast (Constraints.md §3).
  */
 export function commitDepth(lithoDocument: RawLithoDocument, rowId: RowId) {
   const row = lithoDocument.rows.find((item) => item.id === rowId);
   return {
     document: sortDocument(lithoDocument),
-    inverted: isInvertedDepthRange(row),
+    inverted: hasInvalidDepthRange(row),
   };
 }
 
@@ -75,7 +76,8 @@ function findEditIssue(
 
   if (getMissingRequiredFields(row).some((field) => !missingBefore.includes(field)))
     return "missingRequiredFields";
-  if (isInvertedDepthRange(row)) return "invalidDepthRange";
+  // Constraints.md §8: a paste may not make From not less than To (12–12 too).
+  if (hasInvalidDepthRange(row)) return "invalidDepthRange";
   if (overlapsAnotherInterval(row, rows)) return "overlappingInterval";
   return null;
 }

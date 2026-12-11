@@ -80,7 +80,7 @@ function getOptions(records: readonly LookupRecord[], codeProperty: string) {
 function normalize(value: unknown) {
   return value === null || value === undefined
     ? ""
-    : String(value).trim().toLocaleLowerCase();
+    : String(value).trim().toLowerCase();
 }
 
 function toInputValue(value: unknown) {

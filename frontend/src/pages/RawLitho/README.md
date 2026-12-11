@@ -320,7 +320,8 @@ as one value. A depth is a plain non-negative decimal; a decimal comma
 A paste is all or nothing. It is rejected, and no cell changes, if it runs past
 the last row or column (paste never adds rows), touches a disabled cell, puts
 text in a depth or an unknown code in a lookup, empties a required field, or
-creates an inverted or overlapping interval. Planning is in `planPaste()`
+leaves From not less than To (`12` to `12` included) or an overlapping
+interval. Spaces are removed from pasted codes and depths (`2 6C` → `26C`). Planning is in `planPaste()`
 (`rawLithoClipboard.ts`); the edit is applied by `applyCellEdits()`
 (`rawLithoDocumentOperations.ts`).
 
