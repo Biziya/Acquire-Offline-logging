@@ -1,5 +1,40 @@
 # Changelog
 
+## v1.0.0.4
+
+The Raw Litho page, the Upload Data page and the server now follow
+`Constraints.md` and agree with each other (Phase 2, steps 5–7). Some files
+that uploaded before are now refused; see "Changed".
+
+### Changed (behaviour)
+- **Server checks the conditional rules** (OM Facies, OM, CA, OX). Until now
+  a file posted straight to the API skipped them.
+- **Crossing intervals block an upload** (0–10 and 5–12), not only the same
+  interval twice. Both records are marked, on the page and in the server's
+  error list.
+- **Codes ignore case for the rules too:** `01m` counts as `01M`, on the page
+  and the server. Before, the page let `01m` skip rule 1.
+- **Server:** refuses `+5` as a depth; checks Granulo and Hardness against
+  0–9; ignores spaces around a code; skips the code check for a list that
+  comes back empty (as the page does) instead of refusing every code.
+- **Upload Data page:** shows the database limits the server already enforced
+  (project ≤ 10, drillhole ≤ 20, code ≤ 20, comments ≤ 254 characters, at most
+  2 decimals). A bad campaign or timestamp is now a warning (neither is
+  stored), and a row `id` is not checked.
+- **Raw Litho:** a paste that makes From equal To is refused, and typing it
+  shows the "From must be less than To" toast. A multi-cell paste removes
+  spaces from codes and depths (`2 6C` → `26C`). Code matching no longer
+  depends on the PC's language settings.
+
+### Added
+- `shared/validation-fixtures/upload-cases.json`: 34 cases run by both the
+  frontend (`tests/validationFixtures.test.ts`) and the backend
+  (`UploadDataValidatorFixtureTests`). A rule change updates this file.
+- `ConditionalRules.cs`.
+
+### Docs
+- `Constraints.md` §3, §6 and §10, the backend README and both page READMEs.
+
 ## v1.0.0.3
 
 Safety net before the refactor (Phase 2, steps 0, 2 and 4). The app behaves as
