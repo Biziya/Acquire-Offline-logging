@@ -93,7 +93,7 @@ export function createConfigReader(text: string, file: string) {
   };
 }
 
-export interface TableColumnConfig<Key extends string = string> {
+interface TableColumnConfig<Key extends string = string> {
   key: Key;
   label: string;
   visible: boolean;

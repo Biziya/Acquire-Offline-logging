@@ -12,6 +12,17 @@ before.
 ### Fixed
 - `tests/yamlConfig.test.ts` failed on Windows checkouts (CRLF line endings),
   so `npm run check` was red on a clean tree.
+- Two keyboard tests (`keyboard.test.tsx`: ArrowDown add from a dropdown, Tab
+  add after a lookup) failed at random under `npm run check`. The test setup
+  now waits up to 3 s instead of 1 s for async assertions.
+
+### Removed
+- Raw Litho wrappers `getRowRange` and `getFullySelectedRowIds` (only the
+  tests used them; the tests now call the shared `tableSelection` helpers) and
+  the `formatRowNumbers` re-export from `rawLithoClipboard.ts`.
+- `isRestoringSession` from the draft-persistence hook's return value (no
+  reader; the hook still uses it internally).
+- The `export` keyword on 7 names only used inside their own file.
 
 ## v1.0.0.1
 

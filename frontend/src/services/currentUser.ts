@@ -33,7 +33,7 @@ const VERIFIED_USER_TTL_MS = 60_000;
  * authenticated it ("DESKTOP-1\BEK", "CORP\jdoe"), which is what the backend
  * compares and stores in usr.
  */
-export interface VerifiedWindowsIdentity {
+interface VerifiedWindowsIdentity {
   userName: string;
   fullUsername: string;
   /*

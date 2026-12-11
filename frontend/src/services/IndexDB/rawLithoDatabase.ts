@@ -10,7 +10,7 @@ const DATABASE_VERSION = 4;
 
 export const DRAFT_STORE = "drafts";
 export const DRILLHOLE_CACHE_STORE = "drillholeCache";
-export const LOOKUP_CACHE_STORE = "rawLithoLookupCache";
+const LOOKUP_CACHE_STORE = "rawLithoLookupCache";
 export const SESSION_STORE = "session";
 
 const STORE_NAMES = [

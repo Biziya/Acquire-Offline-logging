@@ -238,7 +238,6 @@ export function useRawLithoDraftPersistence(options: Options) {
     draftKey,
     isPageEnabled: Boolean(draftKey && loadedKey === draftKey && isEditor),
     isOpenElsewhere,
-    isRestoringSession,
     loadError,
     saveError,
     stageDocument,
