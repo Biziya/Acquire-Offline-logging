@@ -1,0 +1,65 @@
+# Performance baseline
+
+Taken 2026-12-11, on v1.0.0.3, before any performance change. Every
+optimisation in the refactor is measured against these numbers, and a change
+that makes them worse needs a reason.
+
+Machine: AMD Ryzen 7 250 (16 threads), 14 GB, Windows 11, Node 26.13.
+Compare runs on the same machine only.
+
+## Document operations
+
+`cd frontend && npm run perf` (`perf/documentOperations.perf.ts`). The
+documents are synthetic: every row is a valid, touching 1 m interval with
+realistic codes. The figure is the median of 7 runs (3 for the paste), in ms.
+Node, not a browser, so the figures show how cost grows rather than what a user
+feels.
+
+| Operation (median ms) | 1,000 | 5,000 | 20,000 |
+| --- | ---: | ---: | ---: |
+| JSON.parse of the export | 0.6 | 3.4 | 28.1 |
+| import: JSON.parse + normalizeRawLithoDocument | 6.7 | 38.0 | 228.1 |
+| export: normalize + JSON.stringify | 1.2 | 8.6 | 49.9 |
+| Upload: validateUploadDocument (lookups unavailable) | 1.4 | 11.6 | 63.8 |
+| Raw Litho: findOverlappingIntervalRowIds, touching rows | 0.2 | 1.2 | 8.7 |
+| Raw Litho: findOverlappingIntervalRowIds, one row spans all | 0.1 | 1.7 | 11.4 |
+| Raw Litho: applyCellEdits, column paste (1 edit per row) | 155.2 | 5,418.4 | not run |
+
+What this says:
+
+- **A paste down a whole column is the real hotspot.** `applyCellEdits` is
+  O(rows × edits): 0.16 s at 1,000 rows and 5.4 s at 5,000. The UI freezes for
+  that long. At 20,000 rows it would take minutes, so it is not run. Fix: group
+  the edits by row id once (Phase 1 report, P3).
+- **Upload validation runs on every edit:** 12 ms at 5,000 rows and 64 ms at
+  20,000, plus the filter and a full re-render (P1, P2). It is noticeable only
+  on very large files.
+- **The overlap check is cheap,** even in its worst case (11 ms at 20,000
+  rows). P4 is a clarity change, not a speed fix.
+- **Import of a 20,000-row file** takes about 0.23 s on the main thread, so a
+  Web Worker (P10) is not needed.
+
+## Bundle
+
+`npx vite build` (all routes in one chunk; only Raw Extraction is lazy, and it
+is off):
+
+| File | Size | gzip |
+| --- | ---: | ---: |
+| `index-*.js` | 544.2 kB | 171.0 kB |
+| `index-*.css` | 40.9 kB | 8.4 kB |
+
+## Still to measure by hand (browser)
+
+These need the real app in a browser with the backend and an AD login, so they
+are not automated yet. Use React DevTools → Profiler, production build, and the
+synthetic 1,000 / 5,000-row file from the script above.
+
+1. Raw Litho: commit time of one keystroke in a cell, and of one ArrowDown.
+2. Upload Data: the same, plus the time from file drop to the table showing.
+3. Upload: request time for a 1,000-row file against the dev database
+   (Network panel).
+4. Database Viewer: time to show the largest drillhole.
+
+Targets from the refactor brief: no visible lag while typing or scrolling at
+1,000+ rows, and an upload in a few seconds for a normal drillhole.

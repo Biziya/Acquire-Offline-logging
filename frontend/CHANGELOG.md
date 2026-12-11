@@ -5,6 +5,17 @@
 Safety net before the refactor (Phase 2, steps 0, 2 and 4). The app behaves as
 before.
 
+### Added
+- Tests: `savedFileImport.test.ts` imports a real saved export
+  (`tests/fixtures/GTZO_0001_1.json`, moved from `src/other/`) and a filled one
+  into Raw Litho and Upload Data, and checks that nothing is lost.
+  `uploadDataKeyboard.test.tsx` adds 12 tests for the Upload Data grid's
+  arrows, Tab, copy, paste and Escape.
+- `npm run perf` (`perf/documentOperations.perf.ts`, `vitest.perf.config.ts`)
+  times import, export, validation, overlap and paste at 1,000 / 5,000 /
+  20,000 rows. The first results are in `docs/perf-baseline.md`. It is not
+  part of `npm run check`.
+
 ### Docs
 - `backend/BackendApi/README.md`, Upload Data: lists every check the server
   really makes (project ≤10, codes ≤20, comments ≤254, negative depths, more
