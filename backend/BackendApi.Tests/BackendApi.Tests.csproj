@@ -24,7 +24,7 @@
 
   <ItemGroup>
     <!-- A real export from the app, used as the sample upload. -->
-    <None Include="..\..\frontend\src\other\GTZO_0001_1.json" Link="Samples\GTZO_0001_1.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\frontend\tests\fixtures\GTZO_0001_1.json" Link="Samples\GTZO_0001_1.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

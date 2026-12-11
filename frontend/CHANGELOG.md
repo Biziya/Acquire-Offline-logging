@@ -42,7 +42,7 @@ before.
   so `npm run check` was red on a clean tree.
 - Two keyboard tests (`keyboard.test.tsx`: ArrowDown add from a dropdown, Tab
   add after a lookup) failed at random under `npm run check`. The test setup
-  now waits up to 3 s instead of 1 s for async assertions.
+  now waits up to 3 s instead of 1 s for async assertions (10 s from v1.0.0.3).
 
 ### Removed
 - Raw Litho wrappers `getRowRange` and `getFullySelectedRowIds` (only the
