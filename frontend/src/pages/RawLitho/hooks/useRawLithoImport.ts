@@ -10,7 +10,7 @@ import { errorMessage } from "../../../types/validation";
 import { TOAST_NOTIFICATIONS } from "../constants";
 import { applyRawLithoImport, prepareRawLithoImport } from "../rawLithoImportService";
 
-export type ImportStatus =
+type ImportStatus =
   | "idle"
   | "preparing"
   | "pending"

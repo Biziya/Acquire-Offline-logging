@@ -29,7 +29,7 @@ export interface ColumnDefinition<Key extends RowField = RowField> {
   defaultValue: string;
 }
 
-export type ColumnSchema = { [Key in RowField]: ColumnDefinition<Key> };
+type ColumnSchema = { [Key in RowField]: ColumnDefinition<Key> };
 export type RawLithoRow = { id: string | number } & Record<RowField, string>;
 
 // Mapped keys enforce completeness, reject typos and require key/property agreement.

@@ -2,35 +2,32 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Toast from "../src/components/Toast";
 import { uiConfig } from "../src/config/uiConfig";
-import {
-  formatRowNumbers,
-  getFullySelectedRowIds,
-  getRowCells,
-  getRowRange,
-} from "../src/pages/RawLitho/rawLithoClipboard";
+import { getRowCells } from "../src/pages/RawLitho/rawLithoClipboard";
 import { tableColumns } from "../src/pages/RawLitho/constants";
 import {
   countLabel,
+  formatRowNumbers,
   getCellRange,
   getCellRefFromElement,
   getFullySelectedRowIds as getSharedFullRows,
+  getRowRange,
   mergeCells,
 } from "../src/components/dataTable/tableSelection";
-import { createSchemaRow } from "../src/types/rawLithoSchema";
 
-const rows = ["a", "b", "c", "d"].map((id) => createSchemaRow(id));
+const rowIds = ["a", "b", "c", "d"];
+const columnKeys = tableColumns.map((column) => column.key);
 
 describe("selection helpers", () => {
   it("gives every cell of the rows between two rows, in either direction", () => {
-    const range = getRowRange(rows, "c", "a");
+    const range = getRowRange(rowIds, columnKeys, "c", "a");
     expect(new Set(range.map((cell) => cell.rowId))).toEqual(new Set(["a", "b", "c"]));
     expect(range).toHaveLength(3 * tableColumns.length);
-    expect(getRowRange(rows, "a", "missing")).toEqual([]);
+    expect(getRowRange(rowIds, columnKeys, "a", "missing")).toEqual([]);
   });
 
   it("finds rows whose every visible cell is selected", () => {
     const partial = getRowCells("d").slice(1);
-    expect(getFullySelectedRowIds(rows, [...getRowCells("b"), ...partial])).toEqual(["b"]);
+    expect(getSharedFullRows(rowIds, columnKeys, [...getRowCells("b"), ...partial])).toEqual(["b"]);
   });
 
   it("merges cells without duplicates", () => {

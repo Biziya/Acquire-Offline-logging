@@ -33,27 +33,13 @@ const COLUMN_KEYS: readonly RowField[] = tableColumns.map(
   (column) => column.key,
 );
 
-export { formatRowNumbers } from "../../components/dataTable/tableSelection";
-
-const idsOf = (rows: readonly RawLithoRow[]) => rows.map((row) => String(row.id));
-
 /*
  * The shared selection helpers (components/dataTable/tableSelection.ts),
- * bound to Raw Litho's rows and visible columns. Rows span the full `rows`
- * order, including rows scrolled out of the rendered window.
+ * bound to Raw Litho's visible columns.
  */
 /* Every visible cell of one row (a click on the row number). */
 export function getRowCells(rowId: string): CellRef[] {
   return shared.getRowCells(rowId, COLUMN_KEYS);
-}
-
-export function getRowRange(rows: readonly RawLithoRow[], anchorRowId: string, targetRowId: string) {
-  return shared.getRowRange(idsOf(rows), COLUMN_KEYS, anchorRowId, targetRowId);
-}
-
-/* Rows (table order) whose every visible cell is in `cells`. */
-export function getFullySelectedRowIds(rows: readonly RawLithoRow[], cells: readonly CellRef[]) {
-  return shared.getFullySelectedRowIds(idsOf(rows), COLUMN_KEYS, cells);
 }
 
 /* The table cell containing `element`, or null outside the data columns. */

@@ -9,7 +9,7 @@ type DataViewerView =
   | { status: "loaded"; data: DataViewerResponse }
   | { status: "error" };
 
-export interface DataViewerState {
+interface DataViewerState {
   holeId: string;
   view: DataViewerView;
 }

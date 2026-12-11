@@ -1,7 +1,7 @@
 import type { RawLithoDocument } from "../../types/domain";
 import { writeRawLithoDraft } from "./rawLithoDraftDb";
 
-export type ImportWriteOutcome =
+type ImportWriteOutcome =
   | { status: "completed" }
   | { status: "cancelled" }
   | { status: "failed"; message: string };

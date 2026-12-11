@@ -26,7 +26,6 @@ import {
 } from "./tableNavigation";
 import {
   buildClipboardText,
-  formatRowNumbers,
   getCellRef,
   getRowCells,
   isTabularClipboard,
@@ -38,7 +37,7 @@ import {
 import { findOverlappingIntervalRowIds } from "./rawLithoValidation";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import SelectionBar from "../../components/dataTable/SelectionBar";
-import { countLabel } from "../../components/dataTable/tableSelection";
+import { countLabel, formatRowNumbers } from "../../components/dataTable/tableSelection";
 import { SelectAllHeaderCell } from "../../components/dataTable/RowHeaderCell";
 import { useTableSelection } from "../../components/dataTable/useTableSelection";
 import type { RowId } from "../../types/domain";
