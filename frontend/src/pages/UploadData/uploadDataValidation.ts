@@ -20,17 +20,21 @@ import { getDocumentRows, type UploadDocument } from "./uploadDataDocument";
  *
  *   error    — missing project / drillhole / rows, a null row, a missing,
  *              empty or non-numeric depth, a non-text value in a text field,
- *              From not below To, a duplicate interval, an unknown lookup
- *              code, a broken conditional rule (§5). Also, checked only here
- *              and not by the backend: a non-text campaign, a timestamp that
- *              cannot be parsed, a non-integer id.
+ *              From not below To, an interval that overlaps another (crossing
+ *              or the same twice), an unknown lookup code, a broken
+ *              conditional rule (§5, codes matched in the list's spelling), or
+ *              a value the stored procedure would cut or round (project over
+ *              10 characters, drillhole over 20, a code over 20, comments over
+ *              254, a depth with more than 2 decimals).
  *   warning  — a required field left empty, a missing campaign or timestamp,
+ *              a campaign or timestamp that is not valid (neither is stored),
  *              lookup codes that could not be checked because the lookup data
  *              is unavailable. (Raw Litho's own Save blocks an empty required
  *              field; this page only warns.)
  *
- * The backend (UploadDataValidator.cs) checks a different set: see
- * backend/BackendApi/README.md, "Upload Data".
+ * The backend (UploadDataValidator.cs) decides the same errors: both run the
+ * cases in shared/validation-fixtures/upload-cases.json. Only this page also
+ * checks the hidden row fields (corePass, …) for text, which the server drops.
  *
  * Errors block the upload; warnings do not. Pure: no React, no DOM.
  */
@@ -64,13 +68,36 @@ const TEXT_FIELDS = columns
   .map(({ key }) => key)
   .filter((key) => !DEPTH_FIELDS.has(key));
 
+/*
+ * What the stored procedure can hold without cutting or rounding a value
+ * (UploadDataValidator.cs has the same limits): project varchar(10),
+ * drillhole varchar(20), each code varchar(20), comments varchar(254), depths
+ * rounded to 2 decimals.
+ */
+const PROJECT_SIZE = 10;
+const DRILLHOLE_SIZE = 20;
+const CODE_SIZE = 20;
+const COMMENTS_SIZE = 254;
+const DEPTH_DECIMALS = 2;
+
+/* The text fields the procedure stores, other than the comments. */
+const STORED_CODE_FIELDS: readonly RowField[] = [
+  "lithoCode", "colorCode", "redoxCode", "ca", "om", "omFacies", "py", "ox",
+  "sedim", "granulo", "hardness",
+];
+
 function label(field: RowField) {
   return columnByKey[field].label;
 }
 
-/* Codes accepted per lookup field; null when the codes cannot be checked. */
-function buildLookupCodes(lookups: UploadLookups) {
-  const codes = new Map<RowField, Set<string> | null>();
+/*
+ * Per lookup field, each accepted code (normalised) mapped to the list's own
+ * spelling; null when the codes cannot be checked.
+ */
+type LookupCodes = Map<RowField, Map<string, string> | null>;
+
+function buildLookupCodes(lookups: UploadLookups): LookupCodes {
+  const codes: LookupCodes = new Map();
 
   RAW_LITHO_ALL_LOOKUPS.forEach((lookup) => {
     const records =
@@ -82,10 +109,11 @@ function buildLookupCodes(lookups: UploadLookups) {
     codes.set(
       lookup.fieldKey,
       records && records.length > 0
-        ? new Set(
-            records.map((record) =>
-              normalizeLookupCode(record[lookup.codeProperty]),
-            ),
+        ? new Map(
+            records.map((record) => {
+              const code = String(record[lookup.codeProperty] ?? "").trim();
+              return [normalizeLookupCode(code), code] as const;
+            }),
           )
         : null,
     );
@@ -97,19 +125,26 @@ function buildLookupCodes(lookups: UploadLookups) {
 function validateMetadata(document: UploadDocument): UploadIssue[] {
   const issues: UploadIssue[] = [];
 
-  for (const [key, name] of [
-    ["project", "Project"],
-    ["drillhole", "Drillhole"],
+  for (const [key, name, size] of [
+    ["project", "Project", PROJECT_SIZE],
+    ["drillhole", "Drillhole", DRILLHOLE_SIZE],
   ] as const) {
-    if (typeof document[key] !== "string" || !hasValue(document[key])) {
+    const value = document[key];
+    if (typeof value !== "string" || !hasValue(value)) {
       issues.push({ severity: "error", message: `${name} is required.` });
+    } else if (value.length > size) {
+      issues.push({
+        severity: "error",
+        message: `${name} must be ${size} characters or fewer.`,
+      });
     }
   }
 
+  // Campaign and timestamps are not stored, so a bad one never blocks.
   if (document.campaign === undefined || !hasValue(document.campaign)) {
     issues.push({ severity: "warning", message: "Campaign is missing." });
   } else if (typeof document.campaign !== "string") {
-    issues.push({ severity: "error", message: "Campaign must be text." });
+    issues.push({ severity: "warning", message: "Campaign is not text." });
   }
 
   // Optional creator and last editor (Raw Litho `created_by` / `edited_by`);
@@ -127,7 +162,7 @@ function validateMetadata(document: UploadDocument): UploadIssue[] {
       issues.push({ severity: "warning", message: `${key} is missing.` });
     } else if (typeof value !== "string" || Number.isNaN(Date.parse(value))) {
       issues.push({
-        severity: "error",
+        severity: "warning",
         message: `${key} is not a valid date and time.`,
       });
     }
@@ -145,25 +180,38 @@ function validateMetadata(document: UploadDocument): UploadIssue[] {
   return issues;
 }
 
-function isWholeNumberId(value: unknown) {
-  if (value === null || value === undefined) return true;
-  if (typeof value === "number") return Number.isInteger(value);
-  return typeof value === "string" && /^-?\d+$/.test(value.trim());
+/* More decimals than the procedure keeps ("12.505"); trailing zeros are fine. */
+function hasTooManyDecimals(value: unknown) {
+  if (typeof value === "number") {
+    const factor = 10 ** DEPTH_DECIMALS;
+    return Math.round(value * factor) / factor !== value;
+  }
+  const decimals = String(value).trim().split(".")[1] ?? "";
+  return decimals.replace(/0+$/, "").length > DEPTH_DECIMALS;
 }
 
-function validateRow(
-  row: unknown,
-  lookupCodes: Map<RowField, Set<string> | null>,
-): UploadIssue[] {
+/*
+ * The row with every known code written as its list spells it, so the
+ * conditional rules (which match codes exactly) treat "01m" as "01M", as Raw
+ * Litho does when it imports the same file.
+ */
+function withListSpelling(row: Record<string, unknown>, lookupCodes: LookupCodes) {
+  const canonical: Record<string, unknown> = { ...row };
+  lookupCodes.forEach((codes, field) => {
+    const value = row[field];
+    if (!codes || typeof value !== "string") return;
+    const listCode = codes.get(normalizeLookupCode(value));
+    if (listCode !== undefined) canonical[field] = listCode;
+  });
+  return canonical;
+}
+
+function validateRow(row: unknown, lookupCodes: LookupCodes): UploadIssue[] {
   if (!isRecord(row)) {
     return [{ severity: "error", message: "The record is not an object." }];
   }
 
   const issues: UploadIssue[] = [];
-
-  if (!isWholeNumberId(row.id)) {
-    issues.push({ severity: "error", message: "id must be a whole number." });
-  }
 
   DEPTH_FIELDS.forEach((field) => {
     const value = row[field];
@@ -176,6 +224,12 @@ function validateRow(
       issues.push({ severity: "error", field, message: `${label(field)} is empty.` });
     } else if (!isValidDepth(value)) {
       issues.push({ severity: "error", field, message: `${label(field)} must be a number.` });
+    } else if (hasTooManyDecimals(value)) {
+      issues.push({
+        severity: "error",
+        field,
+        message: `${label(field)} must have at most ${DEPTH_DECIMALS} decimal places.`,
+      });
     }
   });
 
@@ -185,6 +239,26 @@ function validateRow(
       issues.push({ severity: "error", field, message: `${label(field)} must be text.` });
     }
   });
+
+  STORED_CODE_FIELDS.forEach((field) => {
+    const value = row[field];
+    if (typeof value === "string" && value.length > CODE_SIZE) {
+      issues.push({
+        severity: "error",
+        field,
+        message: `${label(field)} must be ${CODE_SIZE} characters or fewer.`,
+      });
+    }
+  });
+
+  const comments = row.lithologyComments;
+  if (typeof comments === "string" && comments.length > COMMENTS_SIZE) {
+    issues.push({
+      severity: "error",
+      field: "lithologyComments",
+      message: `${label("lithologyComments")} must be ${COMMENTS_SIZE} characters or fewer.`,
+    });
+  }
 
   if (
     isValidDepth(row.lithoFrom) &&
@@ -200,9 +274,11 @@ function validateRow(
   }
 
   // The same conditional rules as the Raw Litho page (rawLithoValidation.ts).
-  findConditionalRuleIssues(row).forEach(({ field, message }) => {
-    issues.push({ severity: "error", field, message });
-  });
+  findConditionalRuleIssues(withListSpelling(row, lookupCodes)).forEach(
+    ({ field, message }) => {
+      issues.push({ severity: "error", field, message });
+    },
+  );
 
   lookupCodes.forEach((codes, field) => {
     const value = row[field];
@@ -227,23 +303,41 @@ function validateRow(
   return issues;
 }
 
-/* Rows sharing the same numeric Litho From / Litho To pair (Raw Litho rule). */
-function findDuplicateIntervals(rows: readonly unknown[]) {
-  const indicesByInterval = new Map<string, number[]>();
+/*
+ * For each record whose interval overlaps another (crossing, contained or the
+ * same interval twice), the numbers of the records it overlaps. Touching
+ * intervals (0–10 and 10–20) are fine; an interval without a length is
+ * reported by its own row and skipped here. Sorted by From, one pass: an
+ * interval overlaps when it starts before the furthest To seen so far.
+ */
+function findOverlappingIntervals(rows: readonly unknown[]) {
+  const intervals = rows
+    .flatMap((row, index) => {
+      if (!isRecord(row)) return [];
+      if (!isValidDepth(row.lithoFrom) || !isValidDepth(row.lithoTo)) return [];
+      const from = Number(row.lithoFrom);
+      const to = Number(row.lithoTo);
+      return from < to ? [{ index, from, to }] : [];
+    })
+    .sort((a, b) => a.from - b.from || a.to - b.to || a.index - b.index);
 
-  rows.forEach((row, index) => {
-    if (!isRecord(row)) return;
-    if (!isValidDepth(row.lithoFrom) || !isValidDepth(row.lithoTo)) return;
+  const partners = new Map<number, Set<number>>();
+  const link = (index: number, other: number) => {
+    const set = partners.get(index) ?? new Set<number>();
+    set.add(other);
+    partners.set(index, set);
+  };
 
-    const key = `${Number(row.lithoFrom)}|${Number(row.lithoTo)}`;
-    const indices = indicesByInterval.get(key) ?? [];
-    indices.push(index);
-    indicesByInterval.set(key, indices);
-  });
+  let furthest: (typeof intervals)[number] | undefined;
+  for (const interval of intervals) {
+    if (furthest && interval.from < furthest.to) {
+      link(interval.index, furthest.index);
+      link(furthest.index, interval.index);
+    }
+    if (!furthest || interval.to > furthest.to) furthest = interval;
+  }
 
-  return Array.from(indicesByInterval.values()).filter(
-    (indices) => indices.length > 1,
-  );
+  return partners;
 }
 
 export function validateUploadDocument(
@@ -274,18 +368,16 @@ export function validateUploadDocument(
     return issues.length > 0 ? issues : undefined;
   });
 
-  findDuplicateIntervals(rows).forEach((indices) => {
-    indices.forEach((index) => {
-      const issue: UploadIssue = {
-        severity: "error",
-        field: "lithoFrom",
-        message: `Duplicate interval: also in record ${indices
-          .filter((other) => other !== index)
-          .map((other) => other + 1)
-          .join(", ")}.`,
-      };
-      rowIssues[index] = [...(rowIssues[index] ?? []), issue, { ...issue, field: "lithoTo" }];
-    });
+  findOverlappingIntervals(rows).forEach((others, index) => {
+    const message = `Interval overlaps record ${[...others]
+      .sort((a, b) => a - b)
+      .map((other) => other + 1)
+      .join(", ")}.`;
+    rowIssues[index] = [
+      ...(rowIssues[index] ?? []),
+      { severity: "error", field: "lithoFrom", message },
+      { severity: "error", field: "lithoTo", message },
+    ];
   });
 
   const counts = { total: rows.length, valid: 0, warning: 0, error: 0 };

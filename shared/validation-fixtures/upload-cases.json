@@ -1,0 +1,224 @@
+{
+  "about": "Upload validation cases shared by the frontend (tests/validationFixtures.test.ts, uploadDataValidation.ts) and the backend (UploadDataValidatorFixtureTests.cs, UploadDataValidator.cs). Each case lists the rows (1-based) that must have at least one error, and whether the upload is blocked. Rules: Constraints.md. A case's rows are merged over baseRow; document is merged over baseDocument; lookups replaces defaultLookups (null = lookup lists unavailable).",
+  "baseDocument": {
+    "project": "ZOOVCH",
+    "campaign": "2015",
+    "drillhole": "GTZO_0001_1",
+    "created_at": "2026-08-06T09:30:08.273Z",
+    "modified_at": "2026-08-06T09:32:29.045Z"
+  },
+  "baseRow": {
+    "lithoCode": "0--",
+    "colorCode": "10G4/2",
+    "redoxCode": "Bl",
+    "ca": "",
+    "om": "",
+    "omFacies": "",
+    "py": "",
+    "ox": "",
+    "sedim": "",
+    "granulo": "",
+    "hardness": "",
+    "lithologyComments": ""
+  },
+  "defaultLookups": {
+    "lithoCode": ["0--", "01M", "0-C"],
+    "colorCode": ["10G4/2"],
+    "redoxCode": ["Bl", "O"],
+    "ca": ["1"],
+    "om": ["2"],
+    "omFacies": ["1"],
+    "py": ["1"],
+    "ox": ["2"],
+    "sedim": ["1"]
+  },
+  "cases": [
+    {
+      "name": "two touching intervals are valid",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10" }, { "lithoFrom": "10", "lithoTo": "20" }],
+      "errorRows": [], "blocks": false
+    },
+    {
+      "name": "depths may be JSON numbers, '.5' and '12.'",
+      "rows": [{ "lithoFrom": 0, "lithoTo": ".5" }, { "lithoFrom": ".5", "lithoTo": "12." }],
+      "errorRows": [], "blocks": false
+    },
+    {
+      "name": "depths compare as numbers: 10 touches 10.0",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10" }, { "lithoFrom": "10.0", "lithoTo": "20" }],
+      "errorRows": [], "blocks": false
+    },
+    {
+      "name": "crossing intervals: both rows (Constraints §3, §10)",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10" }, { "lithoFrom": "5", "lithoTo": "12" }],
+      "errorRows": [1, 2], "blocks": true
+    },
+    {
+      "name": "the same interval twice: both rows",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10" }, { "lithoFrom": "0", "lithoTo": "10.00" }],
+      "errorRows": [1, 2], "blocks": true
+    },
+    {
+      "name": "an interval inside a longer one",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "30" }, { "lithoFrom": "10", "lithoTo": "20" }, { "lithoFrom": "30", "lithoTo": "40" }],
+      "errorRows": [1, 2], "blocks": true
+    },
+    {
+      "name": "From equal to To",
+      "rows": [{ "lithoFrom": "12", "lithoTo": "12" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "From above To",
+      "rows": [{ "lithoFrom": "20", "lithoTo": "10" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "'+5' is not a depth (Constraints §3)",
+      "rows": [{ "lithoFrom": "+5", "lithoTo": "10" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "negative, exponent, hex and text depths",
+      "rows": [
+        { "lithoFrom": "-1", "lithoTo": "1" },
+        { "lithoFrom": "1e1", "lithoTo": "20" },
+        { "lithoFrom": "0x1A", "lithoTo": "30" },
+        { "lithoFrom": "abc", "lithoTo": "40" },
+        { "lithoFrom": -2, "lithoTo": 50 }
+      ],
+      "errorRows": [1, 2, 3, 4, 5], "blocks": true
+    },
+    {
+      "name": "a missing, empty or null depth",
+      "rows": [{ "lithoTo": "10" }, { "lithoFrom": "", "lithoTo": "20" }, { "lithoFrom": null, "lithoTo": "30" }],
+      "errorRows": [1, 2, 3], "blocks": true
+    },
+    {
+      "name": "more than 2 decimals: the procedure would round it",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "12.505" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "trailing zeros are fine",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "12.500" }],
+      "errorRows": [], "blocks": false
+    },
+    {
+      "name": "an unknown list code",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "colorCode": "XX" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "codes match without regard to case or surrounding spaces",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "lithoCode": " 01m ", "om": "2", "omFacies": "1", "redoxCode": "bl" }],
+      "errorRows": [], "blocks": false
+    },
+    {
+      "name": "rule 1 applies to a lower-case '01m' too",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "lithoCode": "01m" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "rule 1: OM needs OM Facies",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "om": "2" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "rule 1b: OM Facies needs OM",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "omFacies": "1" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "rule 2: Litho 0-C needs CA",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "lithoCode": "0-C" }, { "lithoFrom": "10", "lithoTo": "20", "lithoCode": "0-C", "ca": "1" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "rule 3: Redox O needs OX",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "redoxCode": "O" }, { "lithoFrom": "10", "lithoTo": "20", "redoxCode": "O", "ox": "2" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "rule 4: Redox Bl needs OX empty",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "ox": "2" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "rules are checked even when the lookup lists are unavailable",
+      "lookups": null,
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "redoxCode": "O" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "unavailable lookup lists: unknown codes are not checked (a warning)",
+      "lookups": null,
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "colorCode": "XX" }],
+      "errorRows": [], "blocks": false
+    },
+    {
+      "name": "Granulo and Hardness take one digit 0-9",
+      "rows": [
+        { "lithoFrom": "0", "lithoTo": "10", "granulo": "7", "hardness": "0" },
+        { "lithoFrom": "10", "lithoTo": "20", "granulo": "12" },
+        { "lithoFrom": "20", "lithoTo": "30", "hardness": "A" }
+      ],
+      "errorRows": [2, 3], "blocks": true
+    },
+    {
+      "name": "Granulo is checked even when the lookup lists are unavailable",
+      "lookups": null,
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "granulo": "12" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "a non-text value in a stored text field",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "sedim": 1 }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "empty required codes are only warnings",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "lithoCode": "", "colorCode": "", "redoxCode": "" }],
+      "errorRows": [], "blocks": false
+    },
+    {
+      "name": "comments over 254 characters would be cut by the procedure",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10", "lithologyComments": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }],
+      "errorRows": [1], "blocks": true
+    },
+    {
+      "name": "a row that is not an object",
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10" }, "not a row"],
+      "errorRows": [2], "blocks": true
+    },
+    {
+      "name": "missing project",
+      "document": { "project": "" },
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10" }],
+      "errorRows": [], "blocks": true
+    },
+    {
+      "name": "project over 10 characters would be cut by the procedure",
+      "document": { "project": "ZOOVCH_LONG" },
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10" }],
+      "errorRows": [], "blocks": true
+    },
+    {
+      "name": "drillhole over 20 characters",
+      "document": { "drillhole": "GTZO_0001_1_TOO_LONG_" },
+      "rows": [{ "lithoFrom": "0", "lithoTo": "10" }],
+      "errorRows": [], "blocks": true
+    },
+    {
+      "name": "no rows",
+      "rows": [],
+      "errorRows": [], "blocks": true
+    },
+    {
+      "name": "campaign, timestamps and ids are not stored: never blocking",
+      "document": { "campaign": 2015, "created_at": "not a date" },
+      "rows": [{ "id": 1.5, "lithoFrom": "0", "lithoTo": "10" }],
+      "errorRows": [], "blocks": false
+    }
+  ]
+}
