@@ -340,24 +340,30 @@ of its own.
      characters, or `drillhole` is over 20 characters;
    - `rows` is not a non-empty array of objects;
    - a row's `lithoFrom` or `lithoTo` is missing, not a plain decimal number
-     (a JSON number or a string such as `"12.75"`, with no exponent or
-     thousands separator), negative, or has more than 2 decimal places, or
-     `lithoFrom` is not less than `lithoTo`;
+     (a JSON number or a string such as `"12.75"`, with no sign, exponent or
+     thousands separator: `"+5"` and `"-1"` are refused), negative, or has
+     more than 2 decimal places, or `lithoFrom` is not less than `lithoTo`;
    - a stored attribute (`lithoCode`, `colorCode`, `redoxCode`, `ca`, `om`,
      `omFacies`, `py`, `ox`, `sedim`, `granulo`, `hardness`,
      `lithologyComments`) is not text, `null` or missing; a code is over 20
      characters or `lithologyComments` over 254;
-   - a lookup code is not in its list from `QV_VS_LOOKUP_RO` (empty is
-     allowed);
-   - two intervals repeat or overlap. Touching intervals (0–5 and 5–10) are
-     fine.
+   - a lookup code is not in its list from `QV_VS_LOOKUP_RO` (any case;
+     spaces around it are ignored; empty is allowed). A list that comes back
+     empty is treated as unavailable and its codes are not checked.
+     `granulo` and `hardness` must be one digit `0`–`9`;
+   - a conditional rule of `Constraints.md` §5 is broken (OM Facies, OM, CA,
+     OX), with codes compared as their list spells them (`01m` counts as
+     `01M`). See `ConditionalRules.cs`;
+   - two intervals repeat or overlap; both rows are reported. Touching
+     intervals (0–5 and 5–10) are fine.
 
    Errors name the row (`Row 3: lithoFrom must be less than lithoTo.`). The
    first 50 are listed (`UploadDataValidator.MaxReportedErrors`), then
    `…and N more errors.`
 
-   The conditional rules in `Constraints.md` §5 (OM Facies, CA, OX) are not
-   checked here; only the Upload Data page checks them.
+   The Upload Data page decides the same errors. Both are tested against the
+   cases in `shared/validation-fixtures/upload-cases.json`; add a case there
+   when a rule changes.
 
 The filtered copy keeps `project`, `drillhole` and `rows`, and in each row
 only `lithoFrom`, `lithoTo` (as JSON numbers) and the twelve stored attributes

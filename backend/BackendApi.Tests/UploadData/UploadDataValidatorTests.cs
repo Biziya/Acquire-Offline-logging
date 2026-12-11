@@ -53,6 +53,7 @@ public sealed class UploadDataValidatorTests
     {
         var document = TestDocuments.Valid();
         var row = document["rows"]![0]!.AsObject();
+        row["om"] = "2"; // OM Facies needs OM (Constraints.md §5, rule 1b)
         row["omFacies"] = "a";
         row["py"] = "N";
 
@@ -254,18 +255,22 @@ public sealed class UploadDataValidatorTests
 
     // ---- Depths ----
 
+    // A sign is not part of a depth (Constraints.md §3), so a negative depth
+    // written as text is "not a number"; a negative JSON number is "negative".
     [Theory]
     [InlineData("lithoFrom", "-0.5")]
     [InlineData("lithoFrom", " -1 ")]
     [InlineData("lithoTo", "-10")]
-    public void RejectsANegativeDepth(string field, string depth)
+    [InlineData("lithoFrom", "+5")]
+    [InlineData("lithoTo", "+10")]
+    public void RejectsASignedDepth(string field, string depth)
     {
         var document = TestDocuments.Valid();
         document["rows"]![0]![field] = depth;
 
         var result = Validate(document);
 
-        Assert.Contains($"Row 1: {field} must not be negative.", result.Errors);
+        Assert.Contains($"Row 1: {field} must be a number.", result.Errors);
     }
 
     [Fact]
@@ -342,7 +347,10 @@ public sealed class UploadDataValidatorTests
     {
         var result = Validate(DocumentWith(("0", "5"), ("3", "8")));
 
-        Assert.Equal(["Row 2: interval 3–8 overlaps row 1 (0–5)."], result.Errors);
+        // Both rows are reported, as the Upload page marks both.
+        Assert.Equal(
+            ["Row 1: interval 0–5 overlaps row 2 (3–8).", "Row 2: interval 3–8 overlaps row 1 (0–5)."],
+            result.Errors);
     }
 
     [Fact]
@@ -350,7 +358,9 @@ public sealed class UploadDataValidatorTests
     {
         var result = Validate(DocumentWith(("3", "8"), ("10", "12"), ("0", "5")));
 
-        Assert.Equal(["Row 3: interval 0–5 overlaps row 1 (3–8)."], result.Errors);
+        Assert.Equal(
+            ["Row 1: interval 3–8 overlaps row 3 (0–5).", "Row 3: interval 0–5 overlaps row 1 (3–8)."],
+            result.Errors);
     }
 
     [Fact]
@@ -359,7 +369,8 @@ public sealed class UploadDataValidatorTests
         var result = Validate(DocumentWith(("0", "10"), ("2", "3"), ("4", "5")));
 
         Assert.Equal(
-            ["Row 2: interval 2–3 overlaps row 1 (0–10).", "Row 3: interval 4–5 overlaps row 1 (0–10)."],
+            ["Row 1: interval 0–10 overlaps row 2 (2–3).", "Row 1: interval 0–10 overlaps row 3 (4–5).",
+             "Row 2: interval 2–3 overlaps row 1 (0–10).", "Row 3: interval 4–5 overlaps row 1 (0–10)."],
             result.Errors);
     }
 
@@ -368,7 +379,9 @@ public sealed class UploadDataValidatorTests
     {
         var result = Validate(DocumentWith(("0", "5"), ("5", "10"), ("0.00", "5.0")));
 
-        Assert.Equal(["Row 3: interval 0.00–5.0 duplicates row 1."], result.Errors);
+        Assert.Equal(
+            ["Row 1: interval 0–5 duplicates row 3 (0.00–5.0).", "Row 3: interval 0.00–5.0 duplicates row 1 (0–5)."],
+            result.Errors);
     }
 
     [Fact]
@@ -379,7 +392,8 @@ public sealed class UploadDataValidatorTests
         var result = Validate(document);
 
         Assert.Equal(
-            ["Row 2: lithoFrom must be a number.", "Row 3: interval 4–9 overlaps row 1 (0–5)."],
+            ["Row 2: lithoFrom must be a number.",
+             "Row 1: interval 0–5 overlaps row 3 (4–9).", "Row 3: interval 4–9 overlaps row 1 (0–5)."],
             result.Errors);
     }
 
@@ -418,19 +432,42 @@ public sealed class UploadDataValidatorTests
     public void RejectsACodeLongerThanTwentyCharacters(string field)
     {
         var document = TestDocuments.Valid();
+        WithOmPartner(document, field);
         document["rows"]![0]![field] = new string('C', 21);
 
         Assert.Equal([$"Row 1: {field} must be 20 characters or fewer."], Validate(document).Errors);
     }
 
-    [Fact]
-    public void AcceptsTwentyCharacterFreeTextCodes()
+    // Granulo and Hardness take one digit 0–9 (Constraints.md §1).
+    [Theory]
+    [InlineData("granulo", "0")]
+    [InlineData("granulo", " 9 ")]
+    [InlineData("hardness", "7")]
+    public void AcceptsADigitForGranuloAndHardness(string field, string value)
     {
         var document = TestDocuments.Valid();
-        document["rows"]![0]!["granulo"] = new string('G', 20);
-        document["rows"]![0]!["hardness"] = new string('H', 20);
+        document["rows"]![0]![field] = value;
 
         Assert.Empty(Validate(document).Errors);
+    }
+
+    [Theory]
+    [InlineData("granulo", "12")]
+    [InlineData("hardness", "A")]
+    public void RejectsGranuloOrHardnessOutsideZeroToNine(string field, string value)
+    {
+        var document = TestDocuments.Valid();
+        document["rows"]![0]![field] = value;
+
+        Assert.Equal([$"Row 1: {field} \"{value}\" is not a known code."], Validate(document).Errors);
+    }
+
+    // OM and OM Facies go together (Constraints.md §5, rules 1 and 1b): a test
+    // about one of them gives the other a valid code so only its own check runs.
+    private static void WithOmPartner(JsonObject document, string field)
+    {
+        if (field == "om") document["rows"]![0]!["omFacies"] = "A";
+        if (field == "omFacies") document["rows"]![0]!["om"] = "2";
     }
 
     [Fact]
@@ -466,6 +503,7 @@ public sealed class UploadDataValidatorTests
     public void RejectsAnUnknownLookupCode(string field)
     {
         var document = TestDocuments.Valid();
+        WithOmPartner(document, field);
         document["rows"]![0]![field] = "ZZZ";
 
         Assert.Equal([$"Row 1: {field} \"ZZZ\" is not a known code."], Validate(document).Errors);
@@ -516,18 +554,19 @@ public sealed class UploadDataValidatorTests
         Assert.Empty(Validate(document).Errors);
     }
 
+    // An empty list means the list is unavailable: its codes are not checked
+    // (a warning on the Upload page, Constraints.md §10). Granulo and Hardness
+    // keep their fixed 0–9 list.
     [Fact]
-    public void RejectsAnyCodeWhenItsListIsEmpty()
+    public void SkipsCodesWhoseListIsUnavailable()
     {
         var lookups = new UploadLookups(new Dictionary<string, IEnumerable<string?>>());
+        var document = TestDocuments.Valid();
+        document["rows"]![0]!["granulo"] = "12";
 
-        var result = UploadDataValidator.Validate(TestDocuments.Valid().ToJsonString(), lookups);
+        var result = UploadDataValidator.Validate(document.ToJsonString(), lookups);
 
-        Assert.Equal(
-            ["Row 1: lithoCode \"0--\" is not a known code.",
-             "Row 1: colorCode \"10G4/2\" is not a known code.",
-             "Row 1: redoxCode \"0042_MN1\" is not a known code."],
-            result.Errors);
+        Assert.Equal(["Row 1: granulo \"12\" is not a known code."], result.Errors);
     }
 
     [Fact]
@@ -576,7 +615,7 @@ public sealed class UploadDataValidatorTests
 
         Assert.Equal(
             ["project must be 10 characters or fewer.",
-             "Row 1: lithoFrom must not be negative.",
+             "Row 1: lithoFrom must be a number.",
              "Row 1: lithoTo must have at most 2 decimal places.",
              "Row 2: lithoCode \"ZZZ\" is not a known code.",
              "Row 2: lithologyComments must be 254 characters or fewer.",

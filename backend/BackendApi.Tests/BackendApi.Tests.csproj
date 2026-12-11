@@ -25,6 +25,8 @@
   <ItemGroup>
     <!-- A real export from the app, used as the sample upload. -->
     <None Include="..\..\frontend\tests\fixtures\GTZO_0001_1.json" Link="Samples\GTZO_0001_1.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Validation cases shared with the frontend (tests/validationFixtures.test.ts). -->
+    <None Include="..\..\shared\validation-fixtures\upload-cases.json" Link="Fixtures\upload-cases.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
