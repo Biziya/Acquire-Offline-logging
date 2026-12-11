@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.0.0.3
+
+Safety net before the refactor (Phase 2, steps 0, 2 and 4). The app behaves as
+before.
+
+### Docs
+- `backend/BackendApi/README.md`, Upload Data: lists every check the server
+  really makes (project ≤10, codes ≤20, comments ≤254, negative depths, more
+  than 2 decimals, unknown codes, overlapping intervals). 50 errors are listed,
+  not 20. Twelve attributes are stored, `omFacies` and `py` included. The
+  conditional rules are not checked by the server.
+- Data Viewer: `omFacies` and `py` are stored but not shown (no `NAME`
+  mapping), not "not stored".
+- `uploadDataValidation.ts` header: no longer claims the backend rejects the
+  campaign, timestamp and id checks, or that Raw Litho tolerates an empty
+  required field.
+
 ## v1.0.0.2
 
 Refactor groundwork (Phase 2: CI and dead-code removal). The app behaves as

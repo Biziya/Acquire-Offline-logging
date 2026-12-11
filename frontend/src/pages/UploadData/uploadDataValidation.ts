@@ -15,19 +15,22 @@ import {
 import { getDocumentRows, type UploadDocument } from "./uploadDataDocument";
 
 /*
- * Checks an imported (and possibly edited) document before upload. No new
- * business rules are invented here; every check comes from one of two places:
+ * Checks an imported (and possibly edited) document before upload, as
+ * Constraints.md §10 describes:
  *
- *   error    — the backend contract (POST /api/upload-data rejects it: missing
- *              project / drillhole / rows, a null row, a missing, empty or
- *              non-numeric depth, a non-text value in a text field, a non-integer id or
- *              timestamp it cannot parse), or a Raw Litho rule the Raw Litho
- *              page also refuses (inverted range, duplicate interval, unknown
- *              lookup code, a broken conditional rule — Raw Litho's Save
- *              is blocked by it).
- *   warning  — what Raw Litho tolerates in a saved export: a required field
- *              left empty, a missing campaign or timestamp, lookup codes that
- *              could not be checked because the lookup data is unavailable.
+ *   error    — missing project / drillhole / rows, a null row, a missing,
+ *              empty or non-numeric depth, a non-text value in a text field,
+ *              From not below To, a duplicate interval, an unknown lookup
+ *              code, a broken conditional rule (§5). Also, checked only here
+ *              and not by the backend: a non-text campaign, a timestamp that
+ *              cannot be parsed, a non-integer id.
+ *   warning  — a required field left empty, a missing campaign or timestamp,
+ *              lookup codes that could not be checked because the lookup data
+ *              is unavailable. (Raw Litho's own Save blocks an empty required
+ *              field; this page only warns.)
+ *
+ * The backend (UploadDataValidator.cs) checks a different set: see
+ * backend/BackendApi/README.md, "Upload Data".
  *
  * Errors block the upload; warnings do not. Pure: no React, no DOM.
  */

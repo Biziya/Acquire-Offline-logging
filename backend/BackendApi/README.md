@@ -276,7 +276,9 @@ and `hardness`, and `LithologyComments` to `lithologyComments` (from
 
 - Depths are returned in their SQL type without rounding.
 - An attribute that is not stored is absent from `values`; `NULL` is `null`.
-  `omFacies` and `py` never appear, because the procedure does not store them.
+  `omFacies` and `py` never appear: the procedure stores them as `NAME`
+  `OMFacies` and `PY`, but there is no mapping for those names here, so they
+  are counted in `hiddenValues`.
 - A row whose `NAME` has no Raw Litho field, or repeats one already in the
   interval, is counted in `hiddenValues`.
 - `totalRecords` is the number of rows read. `storedBy` and `fileNames` are the
@@ -334,21 +336,31 @@ of its own.
    `413`. Not `*.json`, or a file name over 50 characters: `400`.
 5. Not valid UTF-8 JSON: `400 Invalid JSON file.`
 6. `400 Invalid lithology data.` with `errors` when:
-   - `project` or `drillhole` is not non-empty text, or `drillhole` is over 20
-     characters;
+   - `project` or `drillhole` is not non-empty text, `project` is over 10
+     characters, or `drillhole` is over 20 characters;
    - `rows` is not a non-empty array of objects;
-   - a row's `lithoFrom` or `lithoTo` is missing or not a plain decimal number
+   - a row's `lithoFrom` or `lithoTo` is missing, not a plain decimal number
      (a JSON number or a string such as `"12.75"`, with no exponent or
-     thousands separator), or `lithoFrom` is not less than `lithoTo`;
+     thousands separator), negative, or has more than 2 decimal places, or
+     `lithoFrom` is not less than `lithoTo`;
    - a stored attribute (`lithoCode`, `colorCode`, `redoxCode`, `ca`, `om`,
-     `ox`, `sedim`, `granulo`, `hardness`, `lithologyComments`) is not text,
-     `null` or missing.
+     `omFacies`, `py`, `ox`, `sedim`, `granulo`, `hardness`,
+     `lithologyComments`) is not text, `null` or missing; a code is over 20
+     characters or `lithologyComments` over 254;
+   - a lookup code is not in its list from `QV_VS_LOOKUP_RO` (empty is
+     allowed);
+   - two intervals repeat or overlap. Touching intervals (0–5 and 5–10) are
+     fine.
 
    Errors name the row (`Row 3: lithoFrom must be less than lithoTo.`). The
-   first 20 are listed, then `…and N more errors.`
+   first 50 are listed (`UploadDataValidator.MaxReportedErrors`), then
+   `…and N more errors.`
+
+   The conditional rules in `Constraints.md` §5 (OM Facies, CA, OX) are not
+   checked here; only the Upload Data page checks them.
 
 The filtered copy keeps `project`, `drillhole` and `rows`, and in each row
-only `lithoFrom`, `lithoTo` (as JSON numbers) and the ten stored attributes
+only `lithoFrom`, `lithoTo` (as JSON numbers) and the twelve stored attributes
 with their original values. Missing stays missing and `""` stays `""`.
 
 ```json
@@ -390,7 +402,8 @@ The procedure writes `HOLEID` (from `drillhole`), `PROJECTCODE` (from
 row per interval and attribute. `NAME` is the reverse of the Data Viewer
 mapping above; comments go to `COMMENT_VALUE`. Everything else in the file
 (`campaign`, timestamps, `created_by`, `edited_by`, row fields such as `id`,
-`corePass`, `omFacies` and `py`) is accepted but filtered out.
+`corePass`, `extractionType` and the recovery fields) is accepted but filtered
+out. `omFacies` and `py` are stored, as `NAME` `OMFacies` and `PY`.
 
 Existing rows are matched on `HOLEID`, `PROJECTCODE`, `FROM`, `TO`,
 `PRIORITY`, `NAME` and `usr`, so uploading the same file again updates them.
