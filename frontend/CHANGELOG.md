@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.0.0.10
+
+`UploadData.tsx` is split into smaller pieces. Nothing changes for the user.
+
+### Changed
+- Pure helpers (record filter, summary text, file size, upload limit) moved
+  to `uploadDataView.ts`.
+- Loading the dropdown lists moved to `useUploadLookups.ts`, unchanged:
+  server first, this PC's copy when the server fails.
+- The search, Show filter and record count are `RecordsToolbar.tsx`.
+- `UploadData.tsx`: 795 → 641 lines.
+
 ## v1.0.0.9
 
 Upload Data re-checks only the edited record on each keystroke.
