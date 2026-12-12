@@ -15,6 +15,8 @@ import {
   clearDocumentCells,
 } from "../src/pages/RawLitho/rawLithoDocumentOperations";
 import { validateUploadDocument } from "../src/pages/UploadData/uploadDataValidation";
+import { applyCellEdits as applyUploadEdits } from "../src/pages/UploadData/uploadDataDocument";
+import { RAW_LITHO_LOOKUPS } from "../src/services/rawLithoLookupConfig";
 import type { RawLithoDocument, RawLithoRow } from "../src/types/domain";
 
 const SIZES = [1_000, 5_000, 20_000];
@@ -74,6 +76,22 @@ function time(operation: string, rows: number, run: () => unknown, runs = RUNS) 
 
 const unavailable = { records: {}, state: {} };
 
+/* Every server list holds the codes the synthetic rows use, plus filler. */
+function readyLookups(row: Record<string, unknown>) {
+  return {
+    records: Object.fromEntries(
+      RAW_LITHO_LOOKUPS.map((lookup) => [
+        lookup.fieldKey,
+        [
+          { [lookup.codeProperty]: String(row[lookup.fieldKey] || "X") },
+          ...Array.from({ length: 50 }, (_, index) => ({ [lookup.codeProperty]: `C${index}` })),
+        ],
+      ]),
+    ),
+    state: Object.fromEntries(RAW_LITHO_LOOKUPS.map((lookup) => [lookup.fieldKey, "ready"])),
+  };
+}
+
 for (const size of SIZES) {
   it(`${size} rows`, () => {
     const text = exportText(size);
@@ -92,9 +110,24 @@ for (const size of SIZES) {
     time("export: normalize + JSON.stringify", size, () =>
       JSON.stringify(normalizeRawLithoDocument(document), null, 2),
     );
-    time("Upload: validateUploadDocument (lookups unavailable)", size, () =>
-      validateUploadDocument(uploadDocument, unavailable),
+    // A new lookups object each run: nothing is reused, as on a file's first load.
+    time("Upload: validateUploadDocument, first run (lookups unavailable)", size, () =>
+      validateUploadDocument(uploadDocument, { ...unavailable }),
     );
+    const ready = readyLookups((uploadDocument.rows as Record<string, unknown>[])[0] ?? {});
+    time("Upload: validateUploadDocument, first run (lookups ready)", size, () =>
+      validateUploadDocument(uploadDocument, { ...ready }),
+    );
+    // What the page does on each keystroke: one record changed, then validate.
+    let edited = uploadDocument;
+    let keystroke = 0;
+    time("Upload: one cell edit, then validateUploadDocument (lookups ready)", size, () => {
+      keystroke += 1;
+      edited = applyUploadEdits(edited, [
+        { rowIndex: Math.floor(size / 2), field: "lithologyComments", text: `k${keystroke}` },
+      ]);
+      return validateUploadDocument(edited, ready);
+    });
     time("Raw Litho: findOverlappingIntervalRowIds, touching rows", size, () =>
       findOverlappingIntervalRowIds(document.rows),
     );

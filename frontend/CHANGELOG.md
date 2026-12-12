@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.0.0.9
+
+Upload Data re-checks only the edited record on each keystroke.
+
+### Changed
+- `validateUploadDocument` keeps each record's own problems per record
+  object and per lookup lists, and reuses them while both are unchanged. An
+  edit replaces the record object, so only that record is checked again.
+  Overlaps are still found across the whole file every time. One edit plus
+  validation: 17 → 0.8 ms at 5,000 records, 122 → 10 ms at 20,000
+  (`docs/perf-baseline.md`). Loading a file costs the same as before.
+- `npm run perf`: the full-validation rows now measure a first run, and a
+  new row measures one cell edit followed by validation.
+
+### Added
+- `tests/uploadValidationReuse.test.ts`: after 2,400 random edits and
+  deletes, the result always equals a fresh validation; new lookup lists
+  re-check every record; earlier results are never changed.
+
 ## v1.0.0.8
 
 Typing in an Upload Data cell no longer lags on large files.
