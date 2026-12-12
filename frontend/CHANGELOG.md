@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.0.0.6
+
+Adding a Raw Litho row could leave the caret in the old cell on a busy PC,
+and the UI tests failed at random in `npm run check`. Two causes, both fixed.
+
+### Fixed
+- Raw Litho: after Tab, ↓, F4 or Add row created a row, the caret could stay
+  in the cell the key was pressed in instead of moving to the new row's Litho
+  To (`Constraints.md` §7). React runs the effects of an earlier, non-urgent
+  render before it renders the next update; when a key came before they had
+  run, the focus effect ran once more with the old rows, found no new row and
+  dropped the request. The request now waits for the render that has the row
+  (`useRawLithoRowFocus.ts`). The retry cap for scrolling to a row now holds
+  too: it was reset on every retry.
+- Tests leaked unsaved Raw Litho edits into the next test. The autosave queue
+  is shared by every test in a file; when a test ended while a save was
+  running and a newer edit was staged, that edit was written after the next
+  test had seeded its own draft, and the next test opened the previous test's
+  rows (seen as a wrong cell value in `conditionalRules.test.tsx`).
+  `tests/setup.ts` now waits for the queue to drain after every test.
+
+### Added
+- `tests/rawLithoRowFocus.test.tsx` and `tests/testIsolation.test.ts`
+  reproduce each cause and fail without its fix.
+
 ## v1.0.0.5
 
 A paste down a whole Raw Litho column no longer freezes the page. The app
