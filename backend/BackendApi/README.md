@@ -44,7 +44,8 @@ old procedure and `ACQMN01_DEV`.
 
 Code is split by API under `Controllers/`, `Repositories/` and `Models/`, with
 shared helpers in `Data/` (connections, SQL error numbers), the AD group check
-in `Auth/`, and DBA scripts in `Sql/`. Database access uses
+in `Auth/`, and DBA scripts in `Sql/` (one-off fix scripts are in `ops/sql/`
+at the repository root). Database access uses
 `Microsoft.Data.SqlClient` with parameterised commands only.
 
 ## Configuration
@@ -428,8 +429,8 @@ and SQL Server trusts the API to pass the verified name.
 If the procedure raises error 51001, the API rolls back and answers `403`.
 `dbo.insertAcQuireOfflineBek` does not raise 51001 today.
 `Sql/UploadDataUserAuthorization.sql` describes an AD group check that would,
-but it and the other `Sql/UploadDataUsr*.sql` scripts were written for
-`dbo.InsertUpdateCoreDescr_WellCAD`.
+but it and the one-off `UploadDataUsr*.sql` scripts in `ops/sql/` (repository
+root) were written for `dbo.InsertUpdateCoreDescr_WellCAD`.
 
 ### Responses
 
