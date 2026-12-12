@@ -8,6 +8,7 @@ import type {
   LookupRecord,
 } from "../../types/domain";
 import { RAW_LITHO_ALL_LOOKUPS } from "../../services/rawLithoLookupConfig";
+import { normalizeLookupCode } from "../../components/dataTable/lookupOptions";
 import { REQUIRED_COLUMN_KEY_LIST } from "./constants";
 
 /*
@@ -55,14 +56,6 @@ export const DEPTH_RANGE_MESSAGE = "From must be less than To.";
  */
 export function hasInvalidDepthRange(row: RawLithoRow | undefined) {
   return isValidDepth(row?.lithoFrom) && isValidDepth(row?.lithoTo) && !isValidDepthRange(row);
-}
-
-export function normalizeLookupCode(value: unknown) {
-  if (value === null || value === undefined) return "";
-
-  // toLowerCase, not toLocaleLowerCase: codes match the same on every PC, as
-  // on the server (OrdinalIgnoreCase).
-  return String(value).trim().toLowerCase();
 }
 
 /*

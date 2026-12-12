@@ -10,7 +10,7 @@ import {
   commitDepth,
 } from "../src/pages/RawLitho/rawLithoDocumentOperations";
 import { planPaste } from "../src/pages/RawLitho/rawLithoClipboard";
-import { normalizeLookupCode } from "../src/pages/RawLitho/rawLithoValidation";
+import { normalizeLookupCode } from "../src/components/dataTable/lookupOptions";
 import type { RawLithoRow } from "../src/types/domain";
 
 function row(id: number, values: Partial<RawLithoRow>): RawLithoRow {

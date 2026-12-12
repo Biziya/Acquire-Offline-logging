@@ -10,11 +10,8 @@
  */
 import { describe, expect, it } from "vitest";
 import type { LookupRecord } from "../src/types/domain";
-import {
-  findListCode,
-  isListedCode,
-  normalizeLookupCode,
-} from "../src/pages/RawLitho/rawLithoValidation";
+import { findListCode, isListedCode } from "../src/pages/RawLitho/rawLithoValidation";
+import { normalizeLookupCode } from "../src/components/dataTable/lookupOptions";
 
 // The scans the index replaced (rawLithoValidation.ts, rawLithoClipboard.ts).
 const scanFind = (records: readonly LookupRecord[], property: string, value: unknown) =>

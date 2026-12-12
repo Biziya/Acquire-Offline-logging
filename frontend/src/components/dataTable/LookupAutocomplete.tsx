@@ -1,19 +1,19 @@
 import type { LookupDefinition, LookupRecord } from "../../types/domain";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   handleCellNavigation,
   isClearCellRequest,
   markKeyAsHandled,
 } from "./tableNavigation";
 import { CELL_INPUT } from "../dataTableStyles";
+import LookupSuggestionList from "./LookupSuggestionList";
 import {
-  DROPDOWN_MUTED,
-  DROPDOWN_OPTION_ACTIVE,
-  DROPDOWN_OPTION_HOVER,
-  TABLE_DROPDOWN_MENU,
-  TABLE_DROPDOWN_OPTION,
-} from "../dropdownStyles";
+  getOptions,
+  getSuggestions,
+  normalizeLookupCode,
+  toInputValue,
+  type LookupOption,
+} from "./lookupOptions";
 import { useAnchoredMenuStyle } from "../useAnchoredMenuStyle";
 import { removeWhitespace } from "../../utils/format";
 
@@ -39,62 +39,10 @@ interface LookupAutocompleteProps {
   allowUnlistedCodes?: boolean;
 }
 
-const MATCH_LIMIT = 5;
 const LOOKUP_OPEN_EVENT = "raw-litho-lookup-open";
 
-const MENU_ITEM = TABLE_DROPDOWN_OPTION;
-const MENU_STATUS = `text-[0.8125rem] ${DROPDOWN_MUTED}`;
 const CELL_ERROR =
   "absolute top-[calc(100%+2px)] left-1 z-10 rounded-sm bg-rl-danger-soft px-[5px] py-0.5 text-[0.75rem] whitespace-nowrap text-rl-danger";
-
-/*
- * The distinct codes of one lookup list. Every cell of a column shares the
- * same `records` array, so the list is built once per array and code
- * property, not once per cell (a long drillhole has thousands of cells).
- */
-const optionCache = new WeakMap<readonly LookupRecord[], Map<string, { code: string }[]>>();
-
-function getOptions(records: readonly LookupRecord[], codeProperty: string) {
-  let byProperty = optionCache.get(records);
-  if (!byProperty) {
-    byProperty = new Map();
-    optionCache.set(records, byProperty);
-  }
-  const cached = byProperty.get(codeProperty);
-  if (cached) return cached;
-
-  const seen = new Set();
-  const options = records.flatMap((record) => {
-    const code = record?.[codeProperty];
-    const normalizedCode = normalize(code);
-
-    if (typeof code !== "string" || !normalizedCode || seen.has(normalizedCode))
-      return [];
-    seen.add(normalizedCode);
-    return [{ code: code.trim() }];
-  });
-  byProperty.set(codeProperty, options);
-  return options;
-}
-
-function normalize(value: unknown) {
-  return value === null || value === undefined
-    ? ""
-    : String(value).trim().toLowerCase();
-}
-
-function toInputValue(value: unknown) {
-  return value === null || value === undefined ? "" : String(value);
-}
-
-function getMatchRank(code: string, normalizedQuery: string) {
-  const normalizedCode = normalize(code);
-
-  if (normalizedCode === normalizedQuery) return 0;
-  if (normalizedCode.startsWith(normalizedQuery)) return 1;
-  if (normalizedCode.includes(normalizedQuery)) return 2;
-  return null;
-}
 
 function LookupAutocomplete({
   rowIndex,
@@ -129,30 +77,14 @@ function LookupAutocomplete({
   const options = getOptions(records, lookup.codeProperty);
 
   const exactOption = useMemo(() => {
-    const normalizedQuery = normalize(query);
-    return options.find((option) => normalize(option.code) === normalizedQuery);
+    const normalizedQuery = normalizeLookupCode(query);
+    return options.find((option) => normalizeLookupCode(option.code) === normalizedQuery);
   }, [options, query]);
 
-  const suggestions = useMemo(() => {
-    const normalizedQuery = normalize(query);
-
-    if (showAllOptions || !normalizedQuery) return [{ code: "" }, ...options];
-
-    const matches = options
-      .map((option) => ({
-        option,
-        rank: getMatchRank(option.code, normalizedQuery),
-      }))
-      .filter((entry): entry is { option: { code: string }; rank: number } => entry.rank !== null)
-      .sort(
-        (first, second) =>
-          first.rank - second.rank ||
-          first.option.code.localeCompare(second.option.code),
-      )
-      .slice(0, MATCH_LIMIT)
-      .map(({ option }) => option);
-    return [{ code: "" }, ...matches];
-  }, [options, query, showAllOptions]);
+  const suggestions = useMemo(
+    () => getSuggestions(options, query, showAllOptions),
+    [options, query, showAllOptions],
+  );
 
   // Empty stays first; Enter confirms the closest typed match.
   const selectedIndex = exactOption ? suggestions.indexOf(exactOption) : -1;
@@ -204,7 +136,7 @@ function LookupAutocomplete({
     if (nextValue !== value) onValueChange(nextValue);
   }
 
-  function selectSuggestion(suggestion: { code: string }) {
+  function selectSuggestion(suggestion: LookupOption) {
     setOptionIndex(null);
     setQuery(suggestion.code);
     setIsOpen(false);
@@ -370,63 +302,19 @@ function LookupAutocomplete({
     openDropdown();
   }
 
-  const dropdown = showSuggestions
-    ? createPortal(
-        <ul
-          id={suggestionListId}
-          className={TABLE_DROPDOWN_MENU}
-          role="listbox"
-          style={menuStyle}
-        >
-          {isLoading && options.length === 0 && (
-            <li className={`${MENU_ITEM} ${MENU_STATUS}`} role="status">
-              Loading values…
-            </li>
-          )}
-
-          {suggestions.map((suggestion, index) => (
-            <li
-              id={`${suggestionListId}-option-${index}`}
-              className={`${MENU_ITEM} cursor-pointer ${
-                // The faded "Empty" option keeps its grey text when highlighted.
-                suggestion.code === "" ? `hover:bg-rl-navy-soft ${DROPDOWN_MUTED}` : DROPDOWN_OPTION_HOVER
-              }${
-                index === highlightedIndex
-                  ? ` raw-litho-lookup-suggestion--active ${suggestion.code === "" ? "bg-rl-navy-soft" : DROPDOWN_OPTION_ACTIVE}`
-                  : ""
-              }`}
-              key={suggestion.code}
-              role="option"
-              aria-selected={normalize(suggestion.code) === normalize(value)}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                selectSuggestion(suggestion);
-              }}
-            >
-              {suggestion.code || "Empty"}
-            </li>
-          ))}
-
-          {!isLoading && suggestions.length === 1 && Boolean(query.trim()) && !showAllOptions && (
-            <li
-              className={`${MENU_ITEM} ${DROPDOWN_MUTED}`}
-              role="option"
-              aria-disabled="true"
-              aria-selected="false"
-            >
-              No matching values
-            </li>
-          )}
-
-          {isLoading && options.length > 0 && (
-            <li className={`${MENU_ITEM} ${MENU_STATUS}`} role="status">
-              Refreshing values…
-            </li>
-          )}
-        </ul>,
-        document.body,
-      )
-    : null;
+  const dropdown = showSuggestions ? (
+    <LookupSuggestionList
+      id={suggestionListId}
+      style={menuStyle}
+      suggestions={suggestions}
+      highlightedIndex={highlightedIndex}
+      value={value}
+      isLoading={isLoading}
+      hasOptions={options.length > 0}
+      showNoMatches={!isLoading && suggestions.length === 1 && Boolean(query.trim()) && !showAllOptions}
+      onSelect={selectSuggestion}
+    />
+  ) : null;
 
   return (
     <div className="relative h-full min-w-0">
