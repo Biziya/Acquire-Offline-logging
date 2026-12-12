@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.0.0.7
+
+The grid pieces both tables use now live in one place. Nothing changes for
+the user: same keys, same paste, same look.
+
+### Changed
+- `LookupAutocomplete.tsx` and `tableNavigation.ts` moved from
+  `pages/RawLitho/` to `components/dataTable/`. Upload Data used both but had
+  to import them from the Raw Litho page, so a Raw Litho change could break
+  Upload Data without anyone looking there.
+- The clipboard parser (`parseClipboardText`, `isTabularClipboard`) moved
+  out of `rawLithoClipboard.ts` into `components/dataTable/clipboardText.ts`.
+  Upload Data now uses `isTabularClipboard` instead of its own copy.
+- Raw Litho, Upload Data and Database Viewer share one column header
+  (`ColumnHeaderCells`) and one virtual-scroll spacer (`SpacerRow`,
+  `getVirtualWindow`) instead of three copies each.
+- The selected and normal cell colours are `CELL_SELECTED` and `CELL_NORMAL`
+  in `dataTableStyles.ts`, used by both editable tables.
+
 ## v1.0.0.6
 
 Adding a Raw Litho row could leave the caret in the old cell on a busy PC,

@@ -53,6 +53,13 @@ export const CELL_INPUT = [
   "disabled:cursor-not-allowed disabled:bg-transparent disabled:text-rl-text-disabled",
 ].join(" ");
 
+// Editable cell looks shared by Raw Litho and Upload Data. Each page adds its
+// own marker class (raw-litho-cell--selected, upload-cell--selected) for tests.
+export const CELL_SELECTED =
+  "bg-rl-select shadow-[inset_0_0_0_2px_var(--color-rl-select-ring)]";
+export const CELL_NORMAL =
+  "focus-within:bg-white focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)]";
+
 // The red * after a required column's header.
 export const REQUIRED_MARK =
   "ml-px cursor-help text-[0.85em] font-bold text-rl-required no-underline";
