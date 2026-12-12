@@ -34,7 +34,7 @@ something that went wrong, or nearly did, during the 2026 refactor
 ## Speed
 
 - [ ] Nothing new runs over every row for every row, or over every cell on
-      each key press. `npm run perf:check` (also in CI) fails when a known
+      each key press. `npm run perf:check` fails when a known
       heavy operation turns quadratic again.
 - [ ] Per-keystroke work stays per record: `UploadDataRow` is memoized (its
       callbacks must keep their identity) and Upload validation reuses each
@@ -48,8 +48,8 @@ something that went wrong, or nearly did, during the 2026 refactor
 - [ ] A fix comes with a test that fails without it (run the test on the old
       code once).
 - [ ] A flaky UI test is a race to find, not a timeout to raise.
-- [ ] `npm run check` and `dotnet test` pass locally; CI runs both plus
-      `npm run perf:check`.
+- [ ] `npm run check`, `dotnet test` and `npm run perf:check` pass locally.
+      Nothing runs them automatically: run all three before a pull request.
 
 ## Housekeeping
 

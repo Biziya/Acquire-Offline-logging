@@ -1,13 +1,13 @@
 /*
  * Catches the two kinds of slow-down this app has had, without depending on
- * how fast the machine is. Run with `npm run perf:check`; CI runs it on
- * every push.
+ * how fast the machine is. Run with `npm run perf:check` before a pull
+ * request.
  *
  * 1. Work that compares every row with every row. Each operation below was
  *    like that once (a 5,000-row column paste took 5.4 s) and is linear now
  *    (docs/perf-baseline.md). At 20,000 rows the old code would take minutes
  *    and the current code takes well under half a second, so a limit of a few
- *    seconds catches it even on a CI machine 10× slower, and never fails by
+ *    seconds catches it even on a machine 10× slower, and never fails by
  *    chance.
  *
  * 2. Upload Data reusing each record's problems between keystrokes (v1.0.0.9).

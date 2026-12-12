@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 
 // `npm run perf`: timings for docs/perf-baseline.md. `npm run perf:check`: the
-// slow-down check CI runs (perf/scaling.check.ts). Both stay out of `npm run
+// slow-down check (perf/scaling.check.ts). Both stay out of `npm run
 // check` (the default config only picks up *.test.ts / *.test.tsx), where
 // tests run in parallel and skew timings.
 export default defineConfig({

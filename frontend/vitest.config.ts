@@ -6,7 +6,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],
     clearMocks: true,
-    // Above the 10 s async wait in tests/setup.ts, for slow CI runners.
+    // Above the 10 s async wait in tests/setup.ts, for slow or busy PCs.
     testTimeout: 30_000,
   },
 });

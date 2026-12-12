@@ -192,15 +192,15 @@ describe("sidebar user", () => {
     renderSidebar();
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("Checking…");
-    const version = screen.getByText("v1.0.0.17");
+    const version = screen.getByText("v1.0.0.18");
     expect(status.compareDocumentPosition(version)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("moves the version into the footer tooltip when collapsed", async () => {
     renderSidebar();
-    await screen.findByText("v1.0.0.17");
+    await screen.findByText("v1.0.0.18");
     act(() => screen.getByRole("button", { name: "Collapse sidebar" }).click());
-    await waitFor(() => expect(screen.queryByText("v1.0.0.17")).toBeNull());
-    expect(screen.getByRole("status").parentElement).toHaveAttribute("title", "v1.0.0.17");
+    await waitFor(() => expect(screen.queryByText("v1.0.0.18")).toBeNull());
+    expect(screen.getByRole("status").parentElement).toHaveAttribute("title", "v1.0.0.18");
   });
 });
