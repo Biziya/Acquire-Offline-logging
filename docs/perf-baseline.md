@@ -88,6 +88,21 @@ jsdom is slower than a browser, so read the ratio, not the numbers. Most of
 what is left is re-validating the whole file on each edit (plan step 9b).
 `tests/uploadDataRowRenders.test.tsx` fails if an edit redraws other records.
 
+## Upload Data: validation after one edit (v1.0.0.9)
+
+`npm run perf`, median ms. "First run" passes a new lookups object, so
+nothing is reused: it is what loading a file costs. "One cell edit" is what
+the page does on each keystroke.
+
+| Operation | 1,000 | 5,000 | 20,000 |
+| --- | ---: | ---: | ---: |
+| first run, lookups ready (before and after) | 3–4 | 15–20 | 109–117 |
+| one cell edit, then validate: before | 4.7 | 17.2 | 122.5 |
+| one cell edit, then validate: after | 0.2 | 0.7–0.9 | 10–11 |
+
+What is left after an edit is the overlap sweep across the whole file
+(sorted, O(n log n)) and building the status list.
+
 ## Still to measure by hand (browser)
 
 These need the real app in a browser with the backend and an AD login, so they
