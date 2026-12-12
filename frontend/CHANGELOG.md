@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.0.0.14
+
+Raw Litho Save, import and paste no longer scan each lookup list per cell.
+
+### Changed
+- Lookup codes are looked up in an index built once per list
+  (`findListCode`, `isListedCode` in `rawLithoValidation.ts`) instead of
+  scanning the list for every cell. With 300-code lists the Save check went
+  from 205 to 3.5 ms at 5,000 rows and from 2.5 s to 15 ms at 20,000; import
+  respelling the same (`docs/perf-baseline.md`). Paste uses the same index.
+  The answers are unchanged: the first matching record still wins.
+- `npm run perf:check` also guards the Save check and import respelling.
+
+### Added
+- `tests/lookupIndex.test.ts`: the index answers as the old scan did on
+  4,200 random lookups, including duplicate codes in different cases, spaces,
+  empty codes, numbers and null records.
+
 ## v1.0.0.13
 
 Regression prevention (Phase 3 of the refactor); the app is unchanged.
