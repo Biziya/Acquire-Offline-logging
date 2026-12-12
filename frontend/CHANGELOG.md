@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.0.0.8
+
+Typing in an Upload Data cell no longer lags on large files.
+
+### Changed
+- Each Upload Data record is its own memoized component (`UploadDataRow.tsx`).
+  An edit used to redraw every record in view twice: once for the keystroke
+  and once more when the whole-file validation finished, because validation
+  builds new issue arrays every run. Now only the edited record redraws, plus
+  any record whose problems actually changed (issues are compared by content).
+  One edit on a 5,000-record file: about 70 ms → 10 ms in jsdom
+  (`docs/perf-baseline.md`).
+
+### Added
+- `tests/uploadDataRowRenders.test.tsx`: fails if one edit redraws other
+  records.
+
 ## v1.0.0.7
 
 The grid pieces both tables use now live in one place. Nothing changes for

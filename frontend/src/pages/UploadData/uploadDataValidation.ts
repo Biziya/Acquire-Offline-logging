@@ -42,7 +42,7 @@ import { getDocumentRows, type UploadDocument } from "./uploadDataDocument";
 type IssueSeverity = "error" | "warning";
 export type RowStatus = "valid" | "warning" | "error";
 
-interface UploadIssue {
+export interface UploadIssue {
   severity: IssueSeverity;
   message: string;
   field?: RowField;

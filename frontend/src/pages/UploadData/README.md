@@ -22,6 +22,7 @@ UploadData/
 ├── UploadFileSection.tsx    1. File
 ├── DatasetSummary.tsx       2. Dataset
 ├── UploadDataTable.tsx      3. Records (virtualized, editable)
+├── UploadDataRow.tsx        one record; redrawn only when its own data changes
 ├── ValidationSummary.tsx    4. Validation summary
 ├── uploadDataDocument.ts    the working document and applyCellEdits
 ├── uploadDataValidation.ts  pure validation of the working document

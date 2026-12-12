@@ -73,6 +73,21 @@ is off):
 | `index-*.js` | 544.2 kB | 171.0 kB |
 | `index-*.css` | 40.9 kB | 8.4 kB |
 
+## Upload Data: one cell edit (v1.0.0.8)
+
+One keystroke in a 5,000-record file, 45 records rendered. Measured in jsdom
+(a throwaway test around `fireEvent.change` on `UploadDataTable`, with the
+whole-file validation included), median of 40 edits, three runs each:
+
+| | median | p90 |
+| --- | ---: | ---: |
+| before (every rendered record redrawn) | 65–77 ms | 83–106 ms |
+| after (`UploadDataRow` memoized) | 9–10 ms | 13–14 ms |
+
+jsdom is slower than a browser, so read the ratio, not the numbers. Most of
+what is left is re-validating the whole file on each edit (plan step 9b).
+`tests/uploadDataRowRenders.test.tsx` fails if an edit redraws other records.
+
 ## Still to measure by hand (browser)
 
 These need the real app in a browser with the backend and an AD login, so they
