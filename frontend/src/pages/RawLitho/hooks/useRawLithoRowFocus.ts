@@ -51,16 +51,24 @@ export function useRawLithoRowFocus({
 
   const focusRowCell = useCallback(
     (rowId: RowId, columnKey: string | null = null) => {
+      const isRetry =
+        pendingFocus.current !== null &&
+        String(pendingFocus.current.rowId) === String(rowId);
+
+      // Focus placed: any older request is done with too (the latest wins).
       if (focusCellInRow(tableBodyRef.current, rowId, columnKey)) {
         attempts.current = 0;
+        pendingFocus.current = null;
         return true;
       }
 
       // Not rendered: scroll it into the window and try again after rendering.
+      // A requested row that is not in `rows` yet is waited for too: a new
+      // row, met by a render older than it (see the effect below). Either
+      // way the retries of one target are capped.
       const index = rows.findIndex((row) => String(row.id) === String(rowId));
-      // A new target restarts the count; retries of the same one are capped.
-      if (String(pendingFocus.current?.rowId) !== String(rowId)) attempts.current = 0;
-      if (index === -1 || attempts.current >= MAX_FOCUS_ATTEMPTS) {
+      if (!isRetry) attempts.current = 0;
+      if ((index === -1 && !isRetry) || attempts.current >= MAX_FOCUS_ATTEMPTS) {
         attempts.current = 0;
         pendingFocus.current = null;
         return false;
@@ -68,7 +76,7 @@ export function useRawLithoRowFocus({
 
       attempts.current += 1;
       pendingFocus.current = { rowId, columnKey };
-      scrollToRowIndex(index);
+      if (index !== -1) scrollToRowIndex(index);
       return false;
     },
     [rows, scrollToRowIndex, tableBodyRef],
@@ -97,11 +105,18 @@ export function useRawLithoRowFocus({
 
   // After every render: a requested row may have just been rendered (a new
   // row, or one the virtualized table has scrolled to).
+  //
+  // This can also run for a render older than the request. React runs the
+  // effects of an earlier, non-urgent commit before it renders the next
+  // update, so when a key arrives before they have run (a slow PC, a key
+  // pressed right after an edit), this effect runs after requestFocus with
+  // that commit's rows, which do not have the new row yet. The request is
+  // therefore left to focusRowCell, which keeps it for the next render,
+  // instead of being cleared here; clearing it lost the caret for good.
   useEffect(() => {
     const focusRequest = pendingFocus.current;
     if (!focusRequest) return;
 
-    pendingFocus.current = null;
     focusRowCell(focusRequest.rowId, focusRequest.columnKey);
   });
 
