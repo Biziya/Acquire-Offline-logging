@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.0.0.15
+
+The dropdown cell is split into smaller pieces. Nothing changes for the user.
+
+### Changed
+- `LookupAutocomplete.tsx` (518 → 406 lines) keeps the typing, opening and
+  choosing. What it offers is now `lookupOptions.ts` (pure: the distinct
+  codes of a list, and the ranked suggestions for typed text), and the open
+  list is `LookupSuggestionList.tsx`. All three are in
+  `components/dataTable/`.
+- `normalizeLookupCode` moved from `pages/RawLitho/rawLithoValidation.ts`
+  to `lookupOptions.ts`: the dropdown cell had its own copy of the same
+  function.
+
+### Added
+- `tests/lookupOptions.test.ts`: which codes a list offers and how typed
+  text is ranked (exact, starts with, contains; at most five).
+
 ## v1.0.0.14
 
 Raw Litho Save, import and paste no longer scan each lookup list per cell.

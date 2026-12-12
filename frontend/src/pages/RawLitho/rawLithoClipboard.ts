@@ -1,7 +1,8 @@
 import type { LookupData, RawLithoRow, RowField } from "../../types/domain";
 import { RAW_LITHO_LOOKUP_BY_FIELD } from "../../services/rawLithoLookupConfig";
 import { COMMENT_FIELD_KEYS, tableColumns } from "./constants";
-import { findListCode, normalizeLookupCode, toDepthText } from "./rawLithoValidation";
+import { findListCode, toDepthText } from "./rawLithoValidation";
+import { normalizeLookupCode } from "../../components/dataTable/lookupOptions";
 import { normalizeFieldValue } from "./rawLithoHelpers";
 import { removeWhitespace } from "../../utils/format";
 import * as shared from "../../components/dataTable/tableSelection";

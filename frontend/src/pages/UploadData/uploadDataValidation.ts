@@ -10,8 +10,8 @@ import {
   findConditionalRuleIssues,
   hasValue,
   isValidDepth,
-  normalizeLookupCode,
 } from "../RawLitho/rawLithoValidation";
+import { normalizeLookupCode } from "../../components/dataTable/lookupOptions";
 import { getDocumentRows, type UploadDocument } from "./uploadDataDocument";
 
 /*

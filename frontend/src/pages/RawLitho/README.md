@@ -43,7 +43,9 @@ Shared with Upload Data (and the Database Viewer where noted), in
 
 ```text
 components/dataTable/
-  LookupAutocomplete.tsx          dropdown cell
+  LookupAutocomplete.tsx          dropdown cell: typing, opening, choosing
+  LookupSuggestionList.tsx        the open list under a dropdown cell
+  lookupOptions.ts                codes of a list and the suggestions for typed text (pure)
   tableNavigation.ts              arrow, Tab and Delete handling in a cell
   clipboardText.ts                clipboard text to a grid of cells
   useTableSelection.ts            cell and row selection
