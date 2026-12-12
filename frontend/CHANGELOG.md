@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.0.0.17
+
+The backend serves Swagger only in Development.
+
+### Changed
+- Swagger (`/swagger`, the API description and test page) was served in
+  every environment, including on the server (IIS runs as Production), where
+  it described every endpoint to anyone who could reach the site, before any
+  AD group check. It is now on in Development only, like HTTPS redirection.
+  Running the API locally is unchanged.
+
+### Added
+- `backend/BackendApi.Tests/SwaggerTests.cs`: Swagger answers in
+  Development and not in Production or Staging (it answered everywhere
+  before).
+
+### Decided, no change
+- Database Viewer, Raw Extraction (hidden behind its flag), the CORS address
+  `http://10.27.27.140:5174`, the YAML settings and committing
+  `frontend/publish` stay as they are.
+
 ## v1.0.0.16
 
 A changed value shows in one screen update instead of two.
