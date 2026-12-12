@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.0.0.5
+
+A paste down a whole Raw Litho column no longer freezes the page. The app
+accepts and refuses exactly the same pastes as before.
+
+### Improved
+- `applyCellEdits` (multi-cell paste) and `clearDocumentCells` (clearing a
+  selection) group the cells by row once, and the paste finds overlaps in one
+  pass. A whole-column paste at 5,000 rows went from 5.4 s to about 35 ms
+  (`docs/perf-baseline.md`).
+- Upload Data validation copies a row only when a code needs its list's
+  spelling.
+
+### Added
+- `tests/pasteEquivalence.test.ts` compares both functions with the original
+  algorithm on 3,000 random documents each.
+- `npm run perf` also times clearing a whole column, and the paste at 20,000
+  rows.
+
+### Fixed
+- `npm run perf` printed no table (the default reporter hides test output).
+
 ## v1.0.0.4
 
 The Raw Litho page, the Upload Data page and the server now follow

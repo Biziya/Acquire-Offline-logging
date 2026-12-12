@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "perf": "vitest run --config vitest.perf.config.ts --silent=false",
+    "perf": "vitest run --config vitest.perf.config.ts --silent=false --reporter=verbose",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {

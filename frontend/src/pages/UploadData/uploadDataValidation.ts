@@ -196,14 +196,19 @@ function hasTooManyDecimals(value: unknown) {
  * Litho does when it imports the same file.
  */
 function withListSpelling(row: Record<string, unknown>, lookupCodes: LookupCodes) {
-  const canonical: Record<string, unknown> = { ...row };
+  // Copied only when a code is respelled: most rows already match the list,
+  // and this runs for every row on every edit.
+  let canonical: Record<string, unknown> | null = null;
   lookupCodes.forEach((codes, field) => {
     const value = row[field];
     if (!codes || typeof value !== "string") return;
     const listCode = codes.get(normalizeLookupCode(value));
-    if (listCode !== undefined) canonical[field] = listCode;
+    if (listCode !== undefined && listCode !== value) {
+      canonical ??= { ...row };
+      canonical[field] = listCode;
+    }
   });
-  return canonical;
+  return canonical ?? row;
 }
 
 function validateRow(row: unknown, lookupCodes: LookupCodes): UploadIssue[] {
