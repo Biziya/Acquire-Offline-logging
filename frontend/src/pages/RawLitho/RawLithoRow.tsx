@@ -7,7 +7,7 @@ import type {
   RowId,
 } from "../../types/domain";
 import { memo } from "react";
-import LookupAutocomplete from "./LookupAutocomplete";
+import LookupAutocomplete from "../../components/dataTable/LookupAutocomplete";
 import { removeWhitespace } from "../../utils/format";
 import {
   COMMENT_FIELD_KEYS,
@@ -15,10 +15,15 @@ import {
   REQUIRED_COLUMN_KEYS,
   tableColumns,
 } from "./constants";
-import { handleCellNavigation, isClearCellRequest } from "./tableNavigation";
+import { handleCellNavigation, isClearCellRequest } from "../../components/dataTable/tableNavigation";
 import { rawLithoConfig } from "./config";
-import { CELL_INPUT } from "../../components/dataTableStyles";
-import { BODY_CELL, bodyRowClass } from "../../components/dataTableStyles";
+import {
+  BODY_CELL,
+  CELL_INPUT,
+  CELL_NORMAL,
+  CELL_SELECTED,
+  bodyRowClass,
+} from "../../components/dataTableStyles";
 import { RAW_LITHO_LOOKUP_BY_FIELD } from "../../services/rawLithoLookupConfig";
 import {
   DEPTH_RANGE_MESSAGE,
@@ -56,16 +61,14 @@ const OVERLAP_MESSAGE = "This interval overlaps another row";
  * for tests and for the README.
  */
 const CELL_STATES = {
-  selected:
-    "raw-litho-cell--selected bg-rl-select shadow-[inset_0_0_0_2px_var(--color-rl-select-ring)]",
+  selected: `raw-litho-cell--selected ${CELL_SELECTED}`,
   duplicate:
     "raw-litho-cell--duplicate bg-rl-duplicate shadow-[inset_0_0_0_2px_var(--color-rl-warning)] focus-within:bg-rl-duplicate focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)]",
   rule:
     "raw-litho-cell--rule bg-rl-danger-soft shadow-[inset_0_0_0_2px_var(--color-rl-danger)] focus-within:bg-rl-danger-soft focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)]",
   missing:
     "raw-litho-cell--missing bg-rl-danger-soft shadow-[inset_0_0_0_2px_var(--color-rl-required-soft)] focus-within:bg-rl-danger-soft focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)] [&_input]:placeholder:text-rl-required/75",
-  normal:
-    "focus-within:bg-white focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)]",
+  normal: CELL_NORMAL,
 };
 
 function buildCellClassName({

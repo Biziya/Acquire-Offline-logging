@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { RawLithoDocument } from "../src/types/domain";
-import LookupAutocomplete from "../src/pages/RawLitho/LookupAutocomplete";
+import LookupAutocomplete from "../src/components/dataTable/LookupAutocomplete";
 import RawLithoTable from "../src/pages/RawLitho/RawLithoTable";
 import { useRawLithoWorkspace } from "../src/pages/RawLitho/hooks/useRawLithoWorkspace";
 import {
@@ -14,10 +14,8 @@ import {
   createRawLithoDocument,
   normalizeRawLithoDocument,
 } from "../src/pages/RawLitho/rawLithoHelpers";
-import {
-  buildClipboardText,
-  parseClipboardText,
-} from "../src/pages/RawLitho/rawLithoClipboard";
+import { buildClipboardText } from "../src/pages/RawLitho/rawLithoClipboard";
+import { parseClipboardText } from "../src/components/dataTable/clipboardText";
 import {
   readRawLithoDraft,
   writeRawLithoDraft,
@@ -25,7 +23,7 @@ import {
 import {
   focusCellInRow,
   getRowIdFromElement,
-} from "../src/pages/RawLitho/tableNavigation";
+} from "../src/components/dataTable/tableNavigation";
 import { stubDesktopViewport } from "./viewport";
 
 // The Raw Litho table is virtualized: give jsdom a desktop-sized box.

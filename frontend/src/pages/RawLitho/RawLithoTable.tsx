@@ -23,17 +23,16 @@ import {
   isKeyAlreadyHandled,
   isLastRowArrowDown,
   markKeyAsHandled,
-} from "./tableNavigation";
+} from "../../components/dataTable/tableNavigation";
 import {
   buildClipboardText,
   getCellRef,
   getRowCells,
-  isTabularClipboard,
-  parseClipboardText,
   planPaste,
   type CellEdit,
   type CellRef,
 } from "./rawLithoClipboard";
+import { isTabularClipboard, parseClipboardText } from "../../components/dataTable/clipboardText";
 import { findOverlappingIntervalRowIds } from "./rawLithoValidation";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import SelectionBar from "../../components/dataTable/SelectionBar";
@@ -47,12 +46,10 @@ import {
   TOAST_NOTIFICATIONS,
   tableColumns,
 } from "./constants";
-import {
-  HEADER_CELL,
-  TABLE,
-  REQUIRED_MARK,
-  TABLE_FRAME,
-} from "../../components/dataTableStyles";
+import ColumnHeaderCells from "../../components/dataTable/ColumnHeaderCells";
+import SpacerRow from "../../components/dataTable/SpacerRow";
+import { getVirtualWindow } from "../../components/dataTable/virtualWindow";
+import { HEADER_CELL, TABLE, TABLE_FRAME } from "../../components/dataTableStyles";
 import { rawLithoConfig } from "./config";
 import { SECONDARY_BUTTON } from "../../components/uiStyles";
 
@@ -97,6 +94,7 @@ const FIRST_COLUMN_KEY = tableColumns[0]?.key ?? null;
 const LAST_COLUMN_KEY = tableColumns[tableColumns.length - 1]?.key ?? null;
 
 const COLUMN_KEYS: readonly RowField[] = tableColumns.map((column) => column.key);
+const COLUMN_WIDTHS = tableColumns.map((column) => column.width);
 const { rowHeight, minWidth, overscan } = rawLithoConfig;
 
 /* "20 – 35 m": smallest to largest depth of the rows, for the delete dialog. */
@@ -545,9 +543,7 @@ function RawLithoTable({
   })();
 
   const canSelectAll = isEnabled && rows.length > 0;
-  const items = virtualizer.getVirtualItems();
-  const paddingTop = items[0]?.start ?? 0;
-  const paddingBottom = virtualizer.getTotalSize() - (items.at(-1)?.end ?? 0);
+  const { items, paddingTop, paddingBottom } = getVirtualWindow(virtualizer);
   const columnCount = tableColumns.length + 1;
 
   return (
@@ -579,27 +575,11 @@ function RawLithoTable({
                 onSelectAll={selectAll}
               />
 
-              {tableColumns.map((column) => {
-                const isRequired = REQUIRED_COLUMN_KEYS.has(column.key);
-
-                return (
-                  <th
-                    key={column.key}
-                    className={HEADER_CELL}
-                    style={{ width: column.width }}
-                  >
-                    {column.label}
-                    {isRequired && (
-                      <abbr
-                        className={REQUIRED_MARK}
-                        title="Required field"
-                      >
-                        *
-                      </abbr>
-                    )}
-                  </th>
-                );
-              })}
+              <ColumnHeaderCells
+                columns={tableColumns}
+                widths={COLUMN_WIDTHS}
+                requiredKeys={REQUIRED_COLUMN_KEYS}
+              />
             </tr>
           </thead>
 
@@ -636,11 +616,7 @@ function RawLithoTable({
             onCopy={handleCopy}
             onPaste={handlePaste}
           >
-            {paddingTop > 0 && (
-              <tr aria-hidden="true" data-spacer style={{ height: paddingTop }}>
-                <td colSpan={columnCount} />
-              </tr>
-            )}
+            <SpacerRow height={paddingTop} colSpan={columnCount} />
 
             {items.map((item) => {
               const row = rows[item.index];
@@ -663,11 +639,7 @@ function RawLithoTable({
               );
             })}
 
-            {paddingBottom > 0 && (
-              <tr aria-hidden="true" data-spacer style={{ height: paddingBottom }}>
-                <td colSpan={columnCount} />
-              </tr>
-            )}
+            <SpacerRow height={paddingBottom} colSpan={columnCount} />
           </tbody>
         </table>
       </div>

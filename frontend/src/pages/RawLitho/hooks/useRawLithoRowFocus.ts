@@ -5,7 +5,7 @@ import {
   getColumnKeyFromElement,
   getRowIdFromElement,
   hasLostFocus,
-} from "../tableNavigation";
+} from "../../../components/dataTable/tableNavigation";
 
 interface FocusRequest {
   rowId: RowId;

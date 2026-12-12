@@ -72,7 +72,7 @@ Where it's enforced:
 | Case | typing, pasting and import match without regard to case and store the list's own spelling (`01m` → `01M`) |
 | Empty list | the cell shows `No values` and is disabled |
 
-Where it's enforced: `LookupAutocomplete.tsx`, and `canonicalizeLookupCodes` and `hasInvalidLookupValues` in validation.
+Where it's enforced: `components/dataTable/LookupAutocomplete.tsx`, and `canonicalizeLookupCodes` and `hasInvalidLookupValues` in validation.
 
 ## 5. Conditional rules
 
