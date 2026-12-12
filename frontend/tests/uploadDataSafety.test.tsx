@@ -92,7 +92,8 @@ describe("typing a depth", () => {
   it("keeps the typed dot while editing and uploads the number", async () => {
     const user = userEvent.setup();
     render(<UploadData />);
-    await loadFile(jsonFile(uploadDocument()));
+    // Record 2 starts at 15 so the 0–12.5 typed below does not overlap it.
+    await loadFile(jsonFile(uploadDocument([row(1, 0, 10), row(2, 15, 20)])));
 
     const to = screen.getByLabelText("Litho To (m), record 1");
     await user.click(to);

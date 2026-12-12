@@ -12,13 +12,18 @@ namespace BackendApi.Controllers.UploadData;
 /// The uploaded text itself is never changed.
 /// </summary>
 /// <remarks>
-/// Rules, all reported together (up to <see cref="MaxReportedErrors"/>):
-/// project ≤ 10 characters and drillhole ≤ 20 (the procedure's varchar sizes);
-/// each row's lithoFrom/lithoTo present, numeric, not negative, at most two
-/// decimals (the procedure rounds to two) and From &lt; To; across the file no
-/// two intervals overlap or repeat (touching, e.g. 0–5 and 5–10, is fine);
-/// text attributes are text, codes ≤ 20 characters, lithologyComments ≤ 254;
-/// lookup codes are in their QV_VS_LOOKUP_RO list, or empty.
+/// Rules (Constraints.md §10), all reported together (up to
+/// <see cref="MaxReportedErrors"/>): project ≤ 10 characters and drillhole ≤ 20
+/// (the procedure's varchar sizes); each row's lithoFrom/lithoTo present, a
+/// plain unsigned decimal, at most two decimals (the procedure rounds to two)
+/// and From &lt; To; across the file no two intervals overlap or repeat (both
+/// rows are reported; touching, e.g. 0–5 and 5–10, is fine); text attributes
+/// are text, codes ≤ 20 characters, lithologyComments ≤ 254; lookup codes are
+/// in their list (any case, spaces around ignored), or empty, unless the list
+/// is unavailable; Granulo and Hardness are one digit; the conditional rules
+/// (<see cref="ConditionalRules"/>) hold.
+/// The Upload Data page decides the same errors: both run the cases in
+/// shared/validation-fixtures/upload-cases.json.
 /// </remarks>
 public static class UploadDataValidator
 {
@@ -34,13 +39,11 @@ public static class UploadDataValidator
     // The procedure stores depths rounded to this many decimals.
     private const int DepthDecimals = 2;
 
-    // Plain decimals such as "5", "12.75" or "-0.5": no exponent, no
-    // thousands separator, so SQL Server can convert the same value. A sign
-    // is parsed so "-0.5" is reported as negative rather than "not a number".
+    // Plain decimals such as "5", "12.75" or ".5": no sign ("+5" and "-1" are
+    // not depths, Constraints.md §3), no exponent, no thousands separator.
     private const NumberStyles DepthStyle =
         NumberStyles.AllowLeadingWhite |
         NumberStyles.AllowTrailingWhite |
-        NumberStyles.AllowLeadingSign |
         NumberStyles.AllowDecimalPoint;
 
     private const string CommentsField = "lithologyComments";
@@ -192,6 +195,11 @@ public static class UploadDataValidator
             CheckTextField(row, field, rowNumber, lookups, errors);
         }
 
+        foreach (var issue in ConditionalRules.FindIssues(row, lookups))
+        {
+            errors.Add($"Row {rowNumber}: {issue}");
+        }
+
         return (interval, errors.Count == errorCount);
     }
 
@@ -223,9 +231,11 @@ public static class UploadDataValidator
             return;
         }
 
-        // Empty means "not logged"; anything else must be a known code.
+        // Empty means "not logged"; anything else must be a known code, unless
+        // the field's list is unavailable (not checked, as on the Upload page).
         if (UploadLookups.Fields.Contains(field) &&
             !string.IsNullOrWhiteSpace(text) &&
+            lookups.IsChecked(field) &&
             !lookups.IsKnown(field, text))
         {
             errors.Add($"Row {rowNumber}: {field} \"{text}\" is not a known code.");
@@ -235,35 +245,36 @@ public static class UploadDataValidator
     // Each interval must be the only one covering its depths. Sorted by From,
     // an interval overlaps when it starts before the furthest To seen so far;
     // an exact repeat of an earlier From/To pair is reported as a duplicate.
+    // Both rows of a pair are reported, as the Upload page marks both.
     // Touching intervals (one's To equals the next one's From) are fine.
     private static void CheckIntervals(List<Interval> intervals, List<string> errors)
     {
-        var found = new List<(int Row, string Message)>();
-        var firstRowOf = new Dictionary<(decimal, decimal), int>();
+        var found = new List<(int Row, int Other, string Message)>();
+        var firstOf = new Dictionary<(decimal, decimal), Interval>();
         Interval? furthest = null;
+
+        void Report(Interval row, Interval other, string relation) =>
+            found.Add((row.Row, other.Row,
+                $"Row {row.Row}: interval {Describe(row)} {relation} row {other.Row} ({Describe(other)})."));
 
         foreach (var interval in intervals
                      .OrderBy(i => i.From)
                      .ThenBy(i => i.To)
                      .ThenBy(i => i.Row))
         {
-            if (firstRowOf.TryGetValue((interval.From, interval.To), out var firstRow))
+            if (firstOf.TryGetValue((interval.From, interval.To), out var first))
             {
-                found.Add((interval.Row,
-                    $"Row {interval.Row}: interval {Describe(interval)} duplicates row {firstRow}."));
+                Report(interval, first, "duplicates");
+                Report(first, interval, "duplicates");
                 continue;
             }
 
-            firstRowOf[(interval.From, interval.To)] = interval.Row;
+            firstOf[(interval.From, interval.To)] = interval;
 
             if (furthest is not null && interval.From < furthest.To)
             {
-                var (earlier, later) = interval.Row < furthest.Row
-                    ? (interval, furthest)
-                    : (furthest, interval);
-
-                found.Add((later.Row,
-                    $"Row {later.Row}: interval {Describe(later)} overlaps row {earlier.Row} ({Describe(earlier)})."));
+                Report(interval, furthest, "overlaps");
+                Report(furthest, interval, "overlaps");
             }
 
             if (furthest is null || interval.To > furthest.To)
@@ -272,7 +283,11 @@ public static class UploadDataValidator
             }
         }
 
-        errors.AddRange(found.OrderBy(f => f.Row).Select(f => f.Message));
+        errors.AddRange(found
+            .OrderBy(f => f.Row)
+            .ThenBy(f => f.Other)
+            .Select(f => f.Message)
+            .Distinct());
     }
 
     private static string Describe(Interval interval) =>

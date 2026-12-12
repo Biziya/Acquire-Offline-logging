@@ -1,5 +1,134 @@
 # Changelog
 
+## v1.0.0.7
+
+The grid pieces both tables use now live in one place. Nothing changes for
+the user: same keys, same paste, same look.
+
+### Changed
+- `LookupAutocomplete.tsx` and `tableNavigation.ts` moved from
+  `pages/RawLitho/` to `components/dataTable/`. Upload Data used both but had
+  to import them from the Raw Litho page, so a Raw Litho change could break
+  Upload Data without anyone looking there.
+- The clipboard parser (`parseClipboardText`, `isTabularClipboard`) moved
+  out of `rawLithoClipboard.ts` into `components/dataTable/clipboardText.ts`.
+  Upload Data now uses `isTabularClipboard` instead of its own copy.
+- Raw Litho, Upload Data and Database Viewer share one column header
+  (`ColumnHeaderCells`) and one virtual-scroll spacer (`SpacerRow`,
+  `getVirtualWindow`) instead of three copies each.
+- The selected and normal cell colours are `CELL_SELECTED` and `CELL_NORMAL`
+  in `dataTableStyles.ts`, used by both editable tables.
+
+## v1.0.0.6
+
+Adding a Raw Litho row could leave the caret in the old cell on a busy PC,
+and the UI tests failed at random in `npm run check`. Two causes, both fixed.
+
+### Fixed
+- Raw Litho: after Tab, ↓, F4 or Add row created a row, the caret could stay
+  in the cell the key was pressed in instead of moving to the new row's Litho
+  To (`Constraints.md` §7). React runs the effects of an earlier, non-urgent
+  render before it renders the next update; when a key came before they had
+  run, the focus effect ran once more with the old rows, found no new row and
+  dropped the request. The request now waits for the render that has the row
+  (`useRawLithoRowFocus.ts`). The retry cap for scrolling to a row now holds
+  too: it was reset on every retry.
+- Tests leaked unsaved Raw Litho edits into the next test. The autosave queue
+  is shared by every test in a file; when a test ended while a save was
+  running and a newer edit was staged, that edit was written after the next
+  test had seeded its own draft, and the next test opened the previous test's
+  rows (seen as a wrong cell value in `conditionalRules.test.tsx`).
+  `tests/setup.ts` now waits for the queue to drain after every test.
+
+### Added
+- `tests/rawLithoRowFocus.test.tsx` and `tests/testIsolation.test.ts`
+  reproduce each cause and fail without its fix.
+
+## v1.0.0.5
+
+A paste down a whole Raw Litho column no longer freezes the page. The app
+accepts and refuses exactly the same pastes as before.
+
+### Improved
+- `applyCellEdits` (multi-cell paste) and `clearDocumentCells` (clearing a
+  selection) group the cells by row once, and the paste finds overlaps in one
+  pass. A whole-column paste at 5,000 rows went from 5.4 s to about 35 ms
+  (`docs/perf-baseline.md`).
+- Upload Data validation copies a row only when a code needs its list's
+  spelling.
+
+### Added
+- `tests/pasteEquivalence.test.ts` compares both functions with the original
+  algorithm on 3,000 random documents each.
+- `npm run perf` also times clearing a whole column, and the paste at 20,000
+  rows.
+
+### Fixed
+- `npm run perf` printed no table (the default reporter hides test output).
+
+## v1.0.0.4
+
+The Raw Litho page, the Upload Data page and the server now follow
+`Constraints.md` and agree with each other (Phase 2, steps 5–7). Some files
+that uploaded before are now refused; see "Changed".
+
+### Changed (behaviour)
+- **Server checks the conditional rules** (OM Facies, OM, CA, OX). Until now
+  a file posted straight to the API skipped them.
+- **Crossing intervals block an upload** (0–10 and 5–12), not only the same
+  interval twice. Both records are marked, on the page and in the server's
+  error list.
+- **Codes ignore case for the rules too:** `01m` counts as `01M`, on the page
+  and the server. Before, the page let `01m` skip rule 1.
+- **Server:** refuses `+5` as a depth; checks Granulo and Hardness against
+  0–9; ignores spaces around a code; skips the code check for a list that
+  comes back empty (as the page does) instead of refusing every code.
+- **Upload Data page:** shows the database limits the server already enforced
+  (project ≤ 10, drillhole ≤ 20, code ≤ 20, comments ≤ 254 characters, at most
+  2 decimals). A bad campaign or timestamp is now a warning (neither is
+  stored), and a row `id` is not checked.
+- **Raw Litho:** a paste that makes From equal To is refused, and typing it
+  shows the "From must be less than To" toast. A multi-cell paste removes
+  spaces from codes and depths (`2 6C` → `26C`). Code matching no longer
+  depends on the PC's language settings.
+
+### Added
+- `shared/validation-fixtures/upload-cases.json`: 34 cases run by both the
+  frontend (`tests/validationFixtures.test.ts`) and the backend
+  (`UploadDataValidatorFixtureTests`). A rule change updates this file.
+- `ConditionalRules.cs`.
+
+### Docs
+- `Constraints.md` §3, §6 and §10, the backend README and both page READMEs.
+
+## v1.0.0.3
+
+Safety net before the refactor (Phase 2, steps 0, 2 and 4). The app behaves as
+before.
+
+### Added
+- Tests: `savedFileImport.test.ts` imports a real saved export
+  (`tests/fixtures/GTZO_0001_1.json`, moved from `src/other/`) and a filled one
+  into Raw Litho and Upload Data, and checks that nothing is lost.
+  `uploadDataKeyboard.test.tsx` adds 12 tests for the Upload Data grid's
+  arrows, Tab, copy, paste and Escape.
+- `npm run perf` (`perf/documentOperations.perf.ts`, `vitest.perf.config.ts`)
+  times import, export, validation, overlap and paste at 1,000 / 5,000 /
+  20,000 rows. The first results are in `docs/perf-baseline.md`. It is not
+  part of `npm run check`.
+
+### Docs
+- `backend/BackendApi/README.md`, Upload Data: lists every check the server
+  really makes (project ≤10, codes ≤20, comments ≤254, negative depths, more
+  than 2 decimals, unknown codes, overlapping intervals). 50 errors are listed,
+  not 20. Twelve attributes are stored, `omFacies` and `py` included. The
+  conditional rules are not checked by the server.
+- Data Viewer: `omFacies` and `py` are stored but not shown (no `NAME`
+  mapping), not "not stored".
+- `uploadDataValidation.ts` header: no longer claims the backend rejects the
+  campaign, timestamp and id checks, or that Raw Litho tolerates an empty
+  required field.
+
 ## v1.0.0.2
 
 Refactor groundwork (Phase 2: CI and dead-code removal). The app behaves as
@@ -14,7 +143,7 @@ before.
   so `npm run check` was red on a clean tree.
 - Two keyboard tests (`keyboard.test.tsx`: ArrowDown add from a dropdown, Tab
   add after a lookup) failed at random under `npm run check`. The test setup
-  now waits up to 3 s instead of 1 s for async assertions.
+  now waits up to 3 s instead of 1 s for async assertions (10 s from v1.0.0.3).
 
 ### Removed
 - Raw Litho wrappers `getRowRange` and `getFullySelectedRowIds` (only the

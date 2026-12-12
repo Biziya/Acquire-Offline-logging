@@ -118,7 +118,8 @@ public sealed class UploadDataApiTests : IClassFixture<ApiFactory>
 
         var body = await AssertFailure(response, HttpStatusCode.BadRequest, "Invalid lithology data.");
         Assert.Equal(
-            ["Row 1: lithoCode \"ZZZ\" is not a known code.", "Row 2: interval 8–12 overlaps row 1 (5–10)."],
+            ["Row 1: lithoCode \"ZZZ\" is not a known code.",
+             "Row 1: interval 5–10 overlaps row 2 (8–12).", "Row 2: interval 8–12 overlaps row 1 (5–10)."],
             body.Errors);
         Assert.Empty(repository.Calls);
     }
