@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.0.0.18
+
+GitHub Actions CI removed, on request; the app is unchanged.
+
+### Removed
+- `.github/workflows/ci.yml`. Nothing runs the checks automatically any
+  more: run `npm run check`, `npm run perf:check` and `dotnet test`
+  locally before a pull request (`docs/review-checklist.md`). The checks
+  themselves, their tests and their limits are unchanged. There was no CD:
+  deploying stays manual, from `frontend/publish`.
+- Mentions of CI in the README, the review checklist and code comments.
+  Older entries below still mention CI; they describe what was true then.
+
 ## v1.0.0.17
 
 The backend serves Swagger only in Development.

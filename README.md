@@ -56,7 +56,7 @@ Tests:
 
 ```bash
 cd frontend && npm test
-cd frontend && npm run perf:check   # slow-down check, also run by CI
+cd frontend && npm run perf:check   # slow-down check
 cd backend/BackendApi && dotnet test ../BackendApi.Tests
 ```
 
