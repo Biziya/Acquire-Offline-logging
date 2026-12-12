@@ -26,6 +26,7 @@ Each page has its own README:
 | `frontend/` | React, TypeScript, Vite and Tailwind CSS 4 single-page app. See [frontend/README.md](frontend/README.md). |
 | `backend/BackendApi/` | ASP.NET Core Web API on .NET 10, reading and writing SQL Server, with Windows authentication. See [backend/BackendApi/README.md](backend/BackendApi/README.md). |
 | `backend/BackendApi.Tests/` | xUnit tests for the API. They use fake repositories and never touch a real database. |
+| `ops/sql/` | One-off SQL scripts a DBA ran to diagnose or fix a past problem. Not used by the app; kept for reference. |
 
 ## Running locally
 

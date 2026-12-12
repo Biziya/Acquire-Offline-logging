@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.0.0.12
+
+Repository tidy-up; the app is unchanged.
+
+### Changed
+- The three one-off SQL fix scripts (`UploadDataUsrDiagnose.sql`,
+  `UploadDataUsrFix.sql`, `UploadDataUsrFix.Apply.sql`) moved from
+  `backend/BackendApi/Sql/` to `ops/sql/` with their history, so
+  `Sql/` holds only what the app needs (the upload procedure, permissions,
+  impersonation). Nothing was deleted; `ops/sql/README.md` says what each
+  was for.
+
 ## v1.0.0.11
 
 Tab and the arrow keys in Raw Litho no longer slow down on a long drillhole.
