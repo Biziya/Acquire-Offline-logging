@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.0.0.16
+
+A changed value shows in one screen update instead of two.
+
+### Changed
+- A dropdown cell (`LookupAutocomplete`) and the drillhole search
+  (`RawLithoFilters`) reset their typed text when the saved value changes
+  (a pick, paste, undo, another drillhole). That ran in an effect, so the
+  screen first showed the old text and then updated again. The reset now
+  happens while rendering, in the same update. The drillhole search also
+  starts with the selected drillhole instead of filling it in one update
+  later.
+- Left as they are, after checking: the workspace fill of Project / Campaign
+  (it changes the saved document, not only what is shown) and the selection
+  clean-up in `useTableSelection` (cells of deleted rows must not come back
+  when a filter is switched off).
+
+### Added
+- `tests/derivedState.test.tsx`: each of the two takes one screen update
+  for a new value (two before).
+
 ## v1.0.0.15
 
 The dropdown cell is split into smaller pieces. Nothing changes for the user.

@@ -1,5 +1,5 @@
 import type { Drillhole } from "../../types/domain";
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
   FIELD,
   FIELD_CONTROL,
@@ -73,7 +73,7 @@ function RawLithoFilters({
   onDrillholeChange,
   actions,
 }: RawLithoFiltersProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(selectedHoleId ?? "");
   const [isSuggestionListOpen, setIsSuggestionListOpen] = useState(false);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const [showInvalidSelection, setShowInvalidSelection] = useState(false);
@@ -101,10 +101,14 @@ function RawLithoFilters({
       .map((result) => result.drillhole);
   }, [drillholes, query]);
 
-  useEffect(() => {
+  // Another drillhole selected: its id replaces the typed text, in the same
+  // update (not an effect, which showed the old text for one update first).
+  const [shownHoleId, setShownHoleId] = useState(selectedHoleId);
+  if (selectedHoleId !== shownHoleId) {
+    setShownHoleId(selectedHoleId);
     setQuery(selectedHoleId ?? "");
     setShowInvalidSelection(false);
-  }, [selectedHoleId]);
+  }
 
   let placeholder = "Search drillhole";
 

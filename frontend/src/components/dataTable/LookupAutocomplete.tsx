@@ -99,10 +99,17 @@ function LookupAutocomplete({
   const isDisabled = !isEnabled || (!isLoading && options.length === 0 && !isFreeEntry);
   const showSuggestions = isOpen && isEnabled && !isFreeEntry;
 
-  useEffect(() => {
+  /*
+   * A new saved value (picked, pasted, undone) replaces the typed text. Done
+   * while rendering, not in an effect, so the cell never shows the old text
+   * for one update first (React: "adjusting state when a prop changes").
+   */
+  const [shownValue, setShownValue] = useState(value);
+  if (value !== shownValue) {
+    setShownValue(value);
     setQuery(toInputValue(value));
     setShowInvalidSelection(false);
-  }, [value]);
+  }
 
   // Only an open list listens, so thousands of closed cells add no listeners.
   useEffect(() => {
