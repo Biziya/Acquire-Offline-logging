@@ -19,6 +19,7 @@ UploadData/
 ├── config.yaml              title, overscan, maxHeightVh, statusColumnWidth, search and draft debounce
 ├── config.ts                typed, validated copy of config.yaml
 ├── UploadData.tsx           page container: file, working document, upload, dialogs
+├── RecordsToolbar.tsx       search, Show filter and record count above the table
 ├── UploadFileSection.tsx    1. File
 ├── DatasetSummary.tsx       2. Dataset
 ├── UploadDataTable.tsx      3. Records (virtualized, editable)
@@ -27,6 +28,8 @@ UploadData/
 ├── uploadDataDocument.ts    the working document and applyCellEdits
 ├── uploadDataValidation.ts  pure validation of the working document
 ├── uploadDataStyles.ts      Tailwind class lists shared by the sections
+├── uploadDataView.ts        pure helpers: filter, summary text, file size
+├── useUploadLookups.ts      dropdown lists: server first, this PC's copy if it fails
 ├── useUploadDataDraft.ts    IndexedDB draft: restore, debounced save, clear
 └── README.md
 ```

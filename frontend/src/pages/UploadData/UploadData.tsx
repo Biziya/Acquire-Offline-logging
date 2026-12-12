@@ -1,5 +1,5 @@
-import type { DatasetInfo, LookupRecord, RowField } from "../../types/domain";
-import { errorMessage, isAbortError, isLookupRecords, isRecord } from "../../types/validation";
+import type { DatasetInfo } from "../../types/domain";
+import { errorMessage, isAbortError, isRecord } from "../../types/validation";
 import {
   useDeferredValue,
   useEffect,
@@ -11,31 +11,30 @@ import UploadFileSection from "./UploadFileSection";
 import DatasetSummary from "./DatasetSummary";
 import ValidationSummary from "./ValidationSummary";
 import UploadDataTable from "./UploadDataTable";
+import RecordsToolbar from "./RecordsToolbar";
 import { importUploadData } from "../../services/Api/uploadData";
 import { getVerifiedWindowsIdentity } from "../../services/currentUser";
-import { getRawLithoLookup } from "../../services/Api/rawLithoApi";
-import {
-  readLookupCache,
-  saveLookupCache,
-} from "../../services/IndexDB/rawLithoLookupCacheDb";
-import { RAW_LITHO_LOOKUPS } from "../../services/rawLithoLookupConfig";
 import {
   applyCellEdits,
-  cellText,
   getDocumentRows,
   removeDocumentRows,
   serializeDocument,
   type CellEdit,
   type UploadDocument,
 } from "./uploadDataDocument";
+import { validateUploadDocument } from "./uploadDataValidation";
 import {
-  validateUploadDocument,
-  type RowStatus,
-  type UploadLookups,
-  type UploadValidation,
-} from "./uploadDataValidation";
+  MAX_FILE_BYTES,
+  describeValidation,
+  displayValue,
+  filterRows,
+  formatFileSize,
+  recordsWithErrors,
+  type FileInfo,
+  type StatusFilter,
+} from "./uploadDataView";
+import { useUploadLookups } from "./useUploadLookups";
 import { uploadDataConfig } from "./config";
-import { tableColumns } from "../RawLitho/constants";
 import { useUploadDataDraft, type DraftSource } from "./useUploadDataDraft";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { useToast } from "../../hooks/useToast";
@@ -48,7 +47,6 @@ import {
   SECONDARY_BUTTON,
   SECTION_TITLE,
 } from "../../components/uiStyles";
-import { FIELD, FIELD_CONTROL, FIELD_LABEL } from "../../components/fieldStyles";
 import {
   SECTION,
   SECTION_HEADING,
@@ -56,84 +54,6 @@ import {
   STEP_NUMBER,
 } from "./uploadDataStyles";
 import { formatCount } from "../../utils/format";
-
-function recordsWithErrors(count: number) {
-  return count === 1 ? "1 record has errors" : `${formatCount(count)} records have errors`;
-}
-
-type StatusFilter = "all" | RowStatus;
-
-interface FileInfo {
-  name: string;
-  size: number;
-}
-
-const CONTROL = `${FIELD_CONTROL} px-2.5`;
-
-// The server's upload limit (UploadDataController DefaultMaxFileSizeBytes).
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
-
-
-function displayValue(value: unknown, empty = "—") {
-  return typeof value === "string" && value.trim() ? value.trim() : empty;
-}
-
-function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function createInitialLookups(): UploadLookups {
-  return {
-    records: {},
-    state: Object.fromEntries(
-      RAW_LITHO_LOOKUPS.map((lookup) => [lookup.fieldKey, "loading"]),
-    ),
-  };
-}
-
-/*
- * Record indices to show, in file order. Rows edited since the filter last
- * changed (`pinned`) stay listed, so fixing an invalid record while showing
- * "Invalid" does not make it vanish under the caret.
- */
-function filterRows(
-  rows: readonly unknown[],
-  validation: UploadValidation | null,
-  search: string,
-  status: StatusFilter,
-  pinned: ReadonlySet<number>,
-) {
-  const visible: number[] = [];
-
-  rows.forEach((row, index) => {
-    if (
-      pinned.has(index) ||
-      ((status === "all" || validation?.rowStatus[index] === status) &&
-        (!search ||
-          tableColumns.some((column) =>
-            cellText(row, column.key).toLocaleLowerCase().includes(search),
-          )))
-    ) {
-      visible.push(index);
-    }
-  });
-
-  return visible;
-}
-
-function describeValidation(validation: UploadValidation | null) {
-  if (!validation) return "—";
-  if (validation.hasBlockingErrors) {
-    return validation.counts.error > 0
-      ? recordsWithErrors(validation.counts.error)
-      : "Has errors (see Validation summary)";
-  }
-  const hasWarnings =
-    validation.counts.warning > 0 || validation.documentIssues.length > 0;
-  return hasWarnings ? "Valid with warnings" : "Valid";
-}
 
 function UploadData() {
   // Name and size of the loaded file; kept in the draft, so they survive a refresh.
@@ -154,7 +74,7 @@ function UploadData() {
   const [isImporting, setIsImporting] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDiscardOpen, setIsDiscardOpen] = useState(false);
-  const [lookups, setLookups] = useState(createInitialLookups);
+  const lookups = useUploadLookups();
   // Imported By: null until a trusted Windows identity source exists.
   const currentUser = useCurrentUser();
   const [searchInput, setSearchInput] = useState("");
@@ -201,52 +121,6 @@ function UploadData() {
     setDatasetVersion((version) => version + 1);
     return true;
   });
-
-  /*
-   * Lookup codes for validation and the cell suggestion lists. The server's
-   * list comes first and is kept on this PC (the same cache Raw Litho uses).
-   * When the server is unreachable, the copy on this PC is used. With neither,
-   * the lookup stays "unavailable": its cells take typed codes, and the codes
-   * are reported as not checked — never guessed.
-   */
-  useEffect(() => {
-    let isActive = true;
-
-    function setLookup(fieldKey: RowField, records: LookupRecord[] | null) {
-      setLookups((current) => ({
-        records: records ? { ...current.records, [fieldKey]: records } : current.records,
-        state: { ...current.state, [fieldKey]: records ? "ready" : "unavailable" },
-      }));
-    }
-
-    RAW_LITHO_LOOKUPS.forEach((lookup) => {
-      getRawLithoLookup(lookup.fieldKey).then(
-        (records) => {
-          if (!isActive) return;
-          setLookup(lookup.fieldKey, records);
-          saveLookupCache(lookup.cacheKey, records).catch((error) =>
-            console.error(`Unable to update the ${lookup.label} cache.`, error),
-          );
-        },
-        async () => {
-          let cached: LookupRecord[] | null = null;
-          try {
-            const value = await readLookupCache(lookup.cacheKey);
-            if (value?.records?.length && isLookupRecords(value.records, lookup.codeProperty)) {
-              cached = value.records;
-            }
-          } catch (error) {
-            console.error(`Unable to read the ${lookup.label} lookup cache.`, error);
-          }
-          if (isActive) setLookup(lookup.fieldKey, cached);
-        },
-      );
-    });
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   // Filtering waits for typing to pause; a new search starts with no pins.
   useEffect(() => {
@@ -642,46 +516,18 @@ function UploadData() {
 
             {workingDocument ? (
               <>
-                <div className="mb-2 flex flex-wrap items-end gap-2.5">
-                  <label className={FIELD}>
-                    <span className={FIELD_LABEL}>Search</span>
-                    <input
-                      className={`${CONTROL} w-[220px] max-w-full`}
-                      type="search"
-                      value={searchInput}
-                      placeholder="Search records"
-                      onChange={(event) => setSearchInput(event.target.value)}
-                    />
-                  </label>
-                  <label className={FIELD}>
-                    <span className={FIELD_LABEL}>Show</span>
-                    <select
-                      className={CONTROL}
-                      value={statusFilter}
-                      onChange={(event) => {
-                        setStatusFilter(event.target.value as StatusFilter);
-                        setPinnedRows(new Set());
-                      }}
-                    >
-                      <option value="all">All records</option>
-                      <option value="error">Invalid records</option>
-                      <option value="warning">Records with warnings</option>
-                      <option value="valid">Valid records</option>
-                    </select>
-                  </label>
-                  <p
-                    className={`${HELPER_TEXT} ml-auto`}
-                    aria-live="polite"
-                  >
-                    Showing {formatCount(visibleRows.length)} of{" "}
-                    {formatCount(rows.length)} records
-                    {isEdited && (
-                      <span className="ml-2 rounded-ui bg-rl-navy-soft px-1.5 py-0.5 text-[0.75rem] font-semibold text-rl-navy">
-                        Edited
-                      </span>
-                    )}
-                  </p>
-                </div>
+                <RecordsToolbar
+                  searchInput={searchInput}
+                  onSearchChange={setSearchInput}
+                  statusFilter={statusFilter}
+                  onStatusFilterChange={(filter) => {
+                    setStatusFilter(filter);
+                    setPinnedRows(new Set());
+                  }}
+                  visibleCount={visibleRows.length}
+                  totalCount={rows.length}
+                  isEdited={isEdited}
+                />
 
                 <UploadDataTable
                   key={datasetVersion}
