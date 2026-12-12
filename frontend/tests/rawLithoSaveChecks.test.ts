@@ -10,7 +10,7 @@ import {
   isValidDepthRange,
   toDepthText,
 } from "../src/pages/RawLitho/rawLithoValidation";
-import { parseClipboardText } from "../src/pages/RawLitho/rawLithoClipboard";
+import { parseClipboardText } from "../src/components/dataTable/clipboardText";
 
 function row(id: string, from: string, to: string, overrides: Partial<RawLithoRow> = {}) {
   return {

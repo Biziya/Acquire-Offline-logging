@@ -13,6 +13,9 @@ import {
 import { rawLithoConfig } from "../RawLitho/config";
 import { INDEX_COLUMN_WIDTH, tableColumns } from "../RawLitho/constants";
 import { CELL_INPUT } from "../../components/dataTableStyles";
+import ColumnHeaderCells from "../../components/dataTable/ColumnHeaderCells";
+import SpacerRow from "../../components/dataTable/SpacerRow";
+import { getVirtualWindow } from "../../components/dataTable/virtualWindow";
 import { databaseViewerConfig } from "./config";
 import {
   intervalKey,
@@ -28,6 +31,7 @@ interface DatabaseViewerTableProps {
 }
 
 const { rowHeight, minWidth } = rawLithoConfig;
+const COLUMN_WIDTHS = tableColumns.map((column) => column.width);
 const { overscan } = databaseViewerConfig;
 
 // Raw Litho's cell text: same size and alignment as its inputs, without the
@@ -88,10 +92,7 @@ function DatabaseViewerTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const items = virtualizer.getVirtualItems();
-  const paddingTop = items[0]?.start ?? 0;
-  const paddingBottom =
-    virtualizer.getTotalSize() - (items[items.length - 1]?.end ?? 0);
+  const { items, paddingTop, paddingBottom } = getVirtualWindow(virtualizer);
   const columnCount = tableColumns.length + 1;
 
   return (
@@ -113,24 +114,12 @@ function DatabaseViewerTable({
             <th className={HEADER_CELL} style={{ width: INDEX_COLUMN_WIDTH }}>
               No.
             </th>
-            {tableColumns.map((column) => (
-              <th
-                key={column.key}
-                className={HEADER_CELL}
-                style={{ width: column.width }}
-              >
-                {column.label}
-              </th>
-            ))}
+            <ColumnHeaderCells columns={tableColumns} widths={COLUMN_WIDTHS} />
           </tr>
         </thead>
 
         <tbody>
-          {paddingTop > 0 && (
-            <tr aria-hidden="true" style={{ height: paddingTop }}>
-              <td colSpan={columnCount} />
-            </tr>
-          )}
+          <SpacerRow height={paddingTop} colSpan={columnCount} />
 
           {items.map((item) => {
             const interval = intervals[item.index];
@@ -161,11 +150,7 @@ function DatabaseViewerTable({
             );
           })}
 
-          {paddingBottom > 0 && (
-            <tr aria-hidden="true" style={{ height: paddingBottom }}>
-              <td colSpan={columnCount} />
-            </tr>
-          )}
+          <SpacerRow height={paddingBottom} colSpan={columnCount} />
         </tbody>
       </table>
 

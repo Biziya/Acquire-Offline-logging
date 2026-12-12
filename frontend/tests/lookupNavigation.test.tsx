@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import LookupAutocomplete from "../src/pages/RawLitho/LookupAutocomplete";
-import { handleCellNavigation } from "../src/pages/RawLitho/tableNavigation";
+import LookupAutocomplete from "../src/components/dataTable/LookupAutocomplete";
+import { handleCellNavigation } from "../src/components/dataTable/tableNavigation";
 
 describe("logical cell navigation", () => {
   it.each([

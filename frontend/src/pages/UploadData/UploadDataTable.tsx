@@ -3,9 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { isRecord } from "../../types/validation";
 import { DEPTH_FIELDS } from "../../types/rawLithoSchema";
-import { canLeaveCell, isKeyAlreadyHandled, markKeyAsHandled } from "../RawLitho/tableNavigation";
-import { parseClipboardText } from "../RawLitho/rawLithoClipboard";
-import LookupAutocomplete from "../RawLitho/LookupAutocomplete";
+import { canLeaveCell, isKeyAlreadyHandled, markKeyAsHandled } from "../../components/dataTable/tableNavigation";
+import { isTabularClipboard, parseClipboardText } from "../../components/dataTable/clipboardText";
+import LookupAutocomplete from "../../components/dataTable/LookupAutocomplete";
 import { rawLithoConfig } from "../RawLitho/config";
 import {
   COMMENT_FIELD_KEYS,
@@ -22,6 +22,9 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import SelectionBar from "../../components/dataTable/SelectionBar";
 import RowHeaderCell, { SelectAllHeaderCell } from "../../components/dataTable/RowHeaderCell";
 import { useTableSelection } from "../../components/dataTable/useTableSelection";
+import ColumnHeaderCells from "../../components/dataTable/ColumnHeaderCells";
+import SpacerRow from "../../components/dataTable/SpacerRow";
+import { getVirtualWindow } from "../../components/dataTable/virtualWindow";
 import {
   countLabel,
   formatRowNumbers,
@@ -30,8 +33,9 @@ import {
 import {
   BODY_CELL,
   CELL_INPUT,
+  CELL_NORMAL,
+  CELL_SELECTED,
   HEADER_CELL,
-  REQUIRED_MARK,
   TABLE,
   TABLE_FRAME,
   bodyRowClass,
@@ -78,14 +82,12 @@ const RECORD = "record";
 
 // Strongest first: the selection shows over error / warning.
 const CELL_STATES = {
-  selected:
-    "upload-cell--selected bg-rl-select shadow-[inset_0_0_0_2px_var(--color-rl-select-ring)]",
+  selected: `upload-cell--selected ${CELL_SELECTED}`,
   error:
     "upload-cell--error bg-rl-danger-soft shadow-[inset_0_0_0_2px_var(--color-rl-required-soft)] focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)]",
   warning:
     "upload-cell--warning bg-rl-warning-soft shadow-[inset_0_0_0_2px_var(--color-rl-warning-border)] focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)]",
-  normal:
-    "focus-within:bg-white focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)]",
+  normal: CELL_NORMAL,
 };
 
 const STATUS_MARKS: Record<RowStatus, { icon: string; className: string; text: string }> = {
@@ -404,7 +406,7 @@ function UploadDataTable({
     }
 
     const grid = parseClipboardText(text);
-    const isBlock = grid.length > 1 || (grid[0]?.length ?? 0) > 1;
+    const isBlock = isTabularClipboard(grid);
     const edits: CellEdit[] = [];
 
     if (!isBlock && selectedCells.length > 0) {
@@ -478,10 +480,7 @@ function UploadDataTable({
     );
   })();
 
-  const items = virtualizer.getVirtualItems();
-  const paddingTop = items[0]?.start ?? 0;
-  const paddingBottom =
-    virtualizer.getTotalSize() - (items[items.length - 1]?.end ?? 0);
+  const { items, paddingTop, paddingBottom } = getVirtualWindow(virtualizer);
   const columnCount = columns.length + 2;
 
   return (
@@ -521,20 +520,11 @@ function UploadDataTable({
               <th className={HEADER_CELL} style={{ width: statusWidth }}>
                 Status
               </th>
-              {columns.map((column, columnIndex) => (
-                <th
-                  key={column.key}
-                  className={HEADER_CELL}
-                  style={{ width: columnWidths[columnIndex] }}
-                >
-                  {column.label}
-                  {REQUIRED_COLUMN_KEYS.has(column.key) && (
-                    <abbr className={REQUIRED_MARK} title="Required field">
-                      *
-                    </abbr>
-                  )}
-                </th>
-              ))}
+              <ColumnHeaderCells
+                columns={columns}
+                widths={columnWidths}
+                requiredKeys={REQUIRED_COLUMN_KEYS}
+              />
             </tr>
           </thead>
 
@@ -554,11 +544,7 @@ function UploadDataTable({
             onCopy={handleCopy}
             onPaste={handlePaste}
           >
-            {paddingTop > 0 && (
-              <tr aria-hidden="true" data-spacer style={{ height: paddingTop }}>
-                <td colSpan={columnCount} />
-              </tr>
-            )}
+            <SpacerRow height={paddingTop} colSpan={columnCount} />
 
             {items.map((item) => {
               const rowIndex = visibleRows[item.index];
@@ -691,11 +677,7 @@ function UploadDataTable({
               );
             })}
 
-            {paddingBottom > 0 && (
-              <tr aria-hidden="true" data-spacer style={{ height: paddingBottom }}>
-                <td colSpan={columnCount} />
-              </tr>
-            )}
+            <SpacerRow height={paddingBottom} colSpan={columnCount} />
           </tbody>
         </table>
 

@@ -147,7 +147,7 @@ then the data columns. Required columns show a red `*`. Status shows a tick,
 
 ### Lookup cells
 
-Lookup cells use Raw Litho's `LookupAutocomplete`, so they behave the same on
+Lookup cells use the shared `LookupAutocomplete` (`src/components/dataTable/`), so they behave the same on
 both pages:
 
 - a dropdown arrow, and the list opens on focus with an Empty option first;
