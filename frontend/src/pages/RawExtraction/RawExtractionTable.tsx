@@ -11,8 +11,8 @@ import {
 // Appearance only: Raw Litho's row height, minimum width and "No." column.
 import { rawLithoConfig } from "../RawLitho/config";
 import { INDEX_COLUMN_WIDTH } from "../RawLitho/constants";
-import LookupAutocomplete from "../RawLitho/LookupAutocomplete";
-import { handleCellNavigation } from "../RawLitho/tableNavigation";
+import LookupAutocomplete from "../../components/dataTable/LookupAutocomplete";
+import { handleCellNavigation } from "../../components/dataTable/tableNavigation";
 import { rawExtractionConfig } from "./config";
 import {
   rawExtractionColumns,
