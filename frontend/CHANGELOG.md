@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.0.0.11
+
+Tab and the arrow keys in Raw Litho no longer slow down on a long drillhole.
+
+### Changed
+- A Tab or arrow move between cells checked whether every editable cell in
+  the rendered table was visible (`getComputedStyle`), twice per key press:
+  1,305 style lookups per Tab with 59 rows rendered. It now checks the
+  current row, then the next rows only until one has an editable cell. One
+  Tab: about 125 ms → 2.5 ms in jsdom (`docs/perf-baseline.md`). Where the
+  caret goes is unchanged.
+- Moving past the rendered rows found each candidate row by scanning every
+  rendered row; it now looks them up once.
+- `RawLithoTable.tsx` split: the table-edge keys (past the rendered rows,
+  PageUp / PageDown, Shift + Tab at the start, adding from the last row) are
+  `hooks/useRawLithoTableKeyboard.ts`, the bar under the table is
+  `RawLithoTableFooter.tsx`. 717 → 526 lines.
+
+### Added
+- `tests/rawLithoKeyCost.test.tsx`: fails if one Tab checks more than about
+  two rows.
+
 ## v1.0.0.10
 
 `UploadData.tsx` is split into smaller pieces. Nothing changes for the user.

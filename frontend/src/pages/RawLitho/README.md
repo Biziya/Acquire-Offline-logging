@@ -14,7 +14,8 @@ read-only: `/api/drillholes` and `/api/table-constants` for the dropdown lists.
 RawLitho/
   RawLitho.tsx                    page container, Save JSON, dialogs, toasts
   RawLithoFilters.tsx             drillhole search, Project and Campaign
-  RawLithoTable.tsx               table, row buttons, paging, copy and paste
+  RawLithoTable.tsx               table, selection, delete dialogs, copy and paste
+  RawLithoTableFooter.tsx         bar under the table: Add row, row count, Save
   RawLithoRow.tsx                 one editable row and its cell highlights
   config.yaml / config.ts         title, overscan, row height, columns
   constants.ts                    visible columns, required fields, toasts
@@ -34,6 +35,7 @@ RawLitho/
     useWorkingDrillholes.ts       which drillholes have saved data
     useRawLithoShortcuts.ts       F4, F5, PageUp, PageDown (one screen)
     useRawLithoRowFocus.ts        keeps the caret on the right row
+    useRawLithoTableKeyboard.ts   keys past the rendered rows, PageUp/Down, add from last row
 ```
 
 Shared with Upload Data (and the Database Viewer where noted), in
@@ -445,7 +447,7 @@ The conditional-rule warning on Save is built in `RawLitho.tsx` from
 | row sorting | `sortRowsByLithoFrom()` in `rawLithoSorting.ts` |
 | drillhole list order, recent limit | `drillholeOrdering.ts` |
 | shortcuts | `hooks/useRawLithoShortcuts.ts`, and the list in `src/components/KeyboardShortcuts.tsx` |
-| cell navigation | `components/dataTable/tableNavigation.ts`, moving past the rendered rows in `RawLithoTable.tsx` |
+| cell navigation | `components/dataTable/tableNavigation.ts`, moving past the rendered rows in `hooks/useRawLithoTableKeyboard.ts` |
 | copy and paste | `rawLithoClipboard.ts`, `components/dataTable/clipboardText.ts`, handlers in `RawLithoTable.tsx` |
 | dropdown behaviour | `components/dataTable/LookupAutocomplete.tsx` (affects Upload Data too) |
 | dropdown sources | `src/services/rawLithoLookupConfig.ts` |

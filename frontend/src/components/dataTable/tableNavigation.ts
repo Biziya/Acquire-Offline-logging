@@ -94,16 +94,30 @@ function focusEditable(cell: Element | null | undefined) {
  * order: past the end of a row it continues on the next row, and before the
  * start of a row on the previous one. Disabled cells are skipped. Returns false
  * at the edge of the rendered rows, where the table decides what happens next.
+ *
+ * Only the current row is searched, then the rows after (or before) it until
+ * one has an editable cell: checking every cell of the table on each key
+ * press made Tab slow on a long drillhole.
  */
 function moveHorizontally(cell: HTMLTableCellElement, step: number) {
-  const tbody = cell.closest("tbody");
-  if (!tbody) return false;
+  const row = cell.parentElement;
+  if (!(row instanceof HTMLTableRowElement)) return false;
 
-  const editables = getEditableElements(tbody);
+  const editables = getEditableElements(row);
   const index = editables.findIndex(editor => editor.closest("td") === cell);
   if (index === -1) return false;
 
-  return focusElement(editables[index + step]);
+  const neighbour = editables[index + step];
+  if (neighbour) return focusElement(neighbour);
+
+  const nextRow = (current: Element) =>
+    step > 0 ? current.nextElementSibling : current.previousElementSibling;
+  for (let candidate = nextRow(row); candidate; candidate = nextRow(candidate)) {
+    const candidates = getEditableElements(candidate);
+    const target = step > 0 ? candidates[0] : candidates.at(-1);
+    if (target) return focusElement(target);
+  }
+  return false;
 }
 
 function moveVertically(cell: HTMLTableCellElement, step: number) {

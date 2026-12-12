@@ -11,19 +11,11 @@ import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react"
 import { useVirtualizer } from "@tanstack/react-virtual";
 import RawLithoRow from "./RawLithoRow";
 import RawLithoDraftStatusBanner from "./RawLithoDraftStatusBanner";
+import RawLithoTableFooter from "./RawLithoTableFooter";
 import { useRawLithoShortcuts } from "./hooks/useRawLithoShortcuts";
 import { useRawLithoRowFocus } from "./hooks/useRawLithoRowFocus";
-import {
-  focusCellInRow,
-  getEditableElements,
-  getColumnKeyFromElement,
-  getHorizontalStep,
-  getRowIdFromElement,
-  handleCellNavigation,
-  isKeyAlreadyHandled,
-  isLastRowArrowDown,
-  markKeyAsHandled,
-} from "../../components/dataTable/tableNavigation";
+import { useRawLithoTableKeyboard } from "./hooks/useRawLithoTableKeyboard";
+import { focusCellInRow, markKeyAsHandled } from "../../components/dataTable/tableNavigation";
 import {
   buildClipboardText,
   getCellRef,
@@ -51,17 +43,6 @@ import SpacerRow from "../../components/dataTable/SpacerRow";
 import { getVirtualWindow } from "../../components/dataTable/virtualWindow";
 import { HEADER_CELL, TABLE, TABLE_FRAME } from "../../components/dataTableStyles";
 import { rawLithoConfig } from "./config";
-import { SECONDARY_BUTTON } from "../../components/uiStyles";
-
-// The keyboard shortcut shown inside a button, for sighted users only (the
-// button's title names it for everyone).
-function KeyHint({ children }: { children: string }) {
-  return (
-    <kbd aria-hidden="true" className="ml-1.5 rounded-sm border border-current/25 px-1 font-sans text-[0.75rem] font-normal opacity-70">
-      {children}
-    </kbd>
-  );
-}
 
 interface RawLithoTableProps {
   rows: RawLithoRowRecord[];
@@ -90,8 +71,6 @@ interface RawLithoTableProps {
 
 const FALLBACK_FOCUS_FIELD = "lithoTo";
 const NEW_ROW_FOCUS_FIELD = "lithoTo";
-const FIRST_COLUMN_KEY = tableColumns[0]?.key ?? null;
-const LAST_COLUMN_KEY = tableColumns[tableColumns.length - 1]?.key ?? null;
 
 const COLUMN_KEYS: readonly RowField[] = tableColumns.map((column) => column.key);
 const COLUMN_WIDTHS = tableColumns.map((column) => column.width);
@@ -300,29 +279,18 @@ function RawLithoTable({
     return result;
   }, [focusRowCell, onAddRow, requestFocus]);
 
-  /*
-   * PageUp / PageDown: the caret moves one screen of rows in the same column,
-   * scrolling with it. Without a focused cell the table just scrolls.
-   */
-  function moveOneScreen(direction: -1 | 1) {
-    const frame = tableWrapperRef.current;
-    const screenRows = Math.max(1, Math.floor((frame?.clientHeight ?? 0) / rowHeight) - 1);
-    const focused = document.activeElement;
-    const rowId = tableBodyRef.current?.contains(focused)
-      ? (getPendingRowId() ?? getRowIdFromElement(focused))
-      : null;
-    const index = rowId === null ? undefined : rowIndexById.get(rowId);
-
-    if (index === undefined) {
-      if (frame) frame.scrollTop += direction * screenRows * rowHeight;
-      return;
-    }
-
-    const target = rows[Math.min(Math.max(index + direction * screenRows, 0), rows.length - 1)];
-    if (target && String(target.id) !== rowId) {
-      focusRowCell(target.id, getColumnKeyFromElement(focused) ?? FIRST_COLUMN_KEY);
-    }
-  }
+  const { handleTableKeyDown, moveOneScreen } = useRawLithoTableKeyboard({
+    rows,
+    rowIndexById,
+    tableBodyRef,
+    tableWrapperRef,
+    isEnabled,
+    isBlocked,
+    clearSelection,
+    focusRowCell,
+    getPendingRowId,
+    requestAddRow,
+  });
 
   useRawLithoShortcuts({
     isEnabled,
@@ -332,105 +300,6 @@ function RawLithoTable({
     onRemoveLastRow: requestDeleteLastRow,
     onScreenMove: moveOneScreen,
   });
-
-  /*
-   * Tab / Shift + Tab / ArrowRight / ArrowLeft at the edge of the rendered
-   * rows: the cell handler found no neighbour, so continue in the adjacent
-   * row, scrolling it into the rendered window. Shift + Tab stops at the first
-   * editable cell; forward Tab at the final cell reaches the shared
-   * row-creation path.
-   */
-  function focusAdjacentRow(element: EventTarget, step: number) {
-    const rowId = getRowIdFromElement(element);
-    const sourceCell = element instanceof Element ? element.closest("td") : null;
-    const index = rowId === null ? -1 : (rowIndexById.get(rowId) ?? -1);
-    if (index === -1) return false;
-
-    for (let distance = 1; distance <= rows.length; distance += 1) {
-      const position = index + step * distance;
-      if (position < 0 || position >= rows.length) return false;
-      const target = rows[position];
-      if (!target) return false;
-      const rendered = Array.from(
-        tableBodyRef.current?.querySelectorAll<HTMLTableRowElement>("tr[data-row-id]") ?? [],
-      ).find((row) => row.dataset.rowId === String(target.id));
-      if (rendered) {
-        const editables = getEditableElements(rendered);
-        const input = step > 0 ? editables[0] : editables.at(-1);
-        if (!input || input.closest("td") === sourceCell) continue;
-        focusRowCell(target.id, getColumnKeyFromElement(input));
-      } else {
-        focusRowCell(target.id, step > 0 ? FIRST_COLUMN_KEY : LAST_COLUMN_KEY);
-      }
-      return true;
-    }
-    return false;
-  }
-
-  function handleTableKeyDown(
-    event: React.KeyboardEvent<HTMLTableSectionElement>,
-  ) {
-    if (event.key === "Escape") clearSelection();
-
-    if (!isEnabled || isBlocked) return;
-
-    // A cell handler (arrow navigation, lookup dropdown) already used this key.
-    if (isKeyAlreadyHandled(event)) return;
-    // Secondary controls and wrappers may not have their own cell handler.
-    // Resolve them from the same logical cell before considering the edges.
-    if (handleCellNavigation(event)) return;
-
-    const step = getHorizontalStep(event);
-
-    const tbody = tableBodyRef.current;
-    const sourceCell = event.target instanceof Element ? event.target.closest("td") : null;
-    const editors = step !== 0 && tbody ? getEditableElements(tbody) : [];
-    const isEditableCell = Boolean(sourceCell && editors.some(editor => editor.closest("td") === sourceCell));
-    if (step !== 0 && isEditableCell &&
-        focusAdjacentRow(event.target, step)) {
-      event.preventDefault();
-      markKeyAsHandled(event);
-      return;
-    }
-
-    if (event.key === "Tab" && step < 0 && isEditableCell) {
-      // No previous editable cell exists. Prevent native browser navigation
-      // without changing focus or wrapping to the table's end. Esc still exits.
-      event.preventDefault();
-      markKeyAsHandled(event);
-      return;
-    }
-
-    const focusedRowId = getRowIdFromElement(event.target);
-    const focusedIndex = focusedRowId === null ? -1 : (rowIndexById.get(focusedRowId) ?? -1);
-
-    // ArrowUp / ArrowDown past the rendered rows: the neighbour is scrolled
-    // into view and focused in the same column. A row still being scrolled
-    // to counts as the current one, so a held arrow key loses no presses.
-    const pendingRowId = getPendingRowId();
-    const rowIndex = pendingRowId === null ? focusedIndex : (rowIndexById.get(pendingRowId) ?? focusedIndex);
-    const isVertical = (event.key === "ArrowDown" || event.key === "ArrowUp") &&
-      !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
-    const neighbour = isVertical && sourceCell && rowIndex !== -1
-      ? rows[rowIndex + (event.key === "ArrowDown" ? 1 : -1)]
-      : undefined;
-    if (neighbour) {
-      event.preventDefault();
-      markKeyAsHandled(event);
-      focusRowCell(neighbour.id, getColumnKeyFromElement(event.target));
-      return;
-    }
-
-    // Only the document's final row creates a new row.
-    if (focusedIndex === -1 || focusedIndex !== rows.length - 1) return;
-    const isFinalCellTab = event.key === "Tab" && step === 1 && isEditableCell &&
-      editors.at(-1)?.closest("td") === sourceCell;
-    if (!isFinalCellTab && !isLastRowArrowDown(event, tbody)) return;
-
-    event.preventDefault();
-    markKeyAsHandled(event);
-    requestAddRow();
-  }
 
   /* With cells selected, Ctrl + C copies them; otherwise the input's own text. */
   function handleCopy(event: React.ClipboardEvent<HTMLTableSectionElement>) {
@@ -644,43 +513,12 @@ function RawLithoTable({
         </table>
       </div>
 
-      {/*
-        One bar under the table: Add row on the left, the row count centred,
-        and the page's own controls (Save JSON) on the right. Deleting lives
-        in the selection bar above the table. On narrow screens the count
-        takes its own centred line below the buttons.
-      */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-        <div className="flex gap-4">
-          {/*
-            Stays clickable while the page is enabled: `requestAddRow` is what
-            reports the missing fields or the overlapping interval, so disabling the
-            button would hide the reason the row was rejected.
-          */}
-          <button
-            className={SECONDARY_BUTTON}
-            type="button"
-            onClick={requestAddRow}
-            disabled={!isEnabled}
-            title="Add row (F4)"
-          >
-            Add row<KeyHint>F4</KeyHint>
-          </button>
-        </div>
-
-        <p
-          className="m-0 text-center text-[0.8125rem] font-semibold text-rl-text tabular-nums max-lg:order-last max-lg:w-full lg:justify-self-center"
-          aria-live="polite"
-        >
-          {countLabel(rows.length, "row")}
-        </p>
-
-        {footerEnd && (
-          <div className="ml-auto flex items-center gap-2 lg:justify-self-end">
-            {footerEnd}
-          </div>
-        )}
-      </div>
+      <RawLithoTableFooter
+        rowCount={rows.length}
+        isEnabled={isEnabled}
+        onAddRow={requestAddRow}
+        footerEnd={footerEnd}
+      />
     </div>
   );
 }

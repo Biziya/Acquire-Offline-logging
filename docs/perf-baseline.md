@@ -103,6 +103,20 @@ the page does on each keystroke.
 What is left after an edit is the overlap sweep across the whole file
 (sorted, O(n log n)) and building the status list.
 
+## Raw Litho: one Tab press (v1.0.0.11)
+
+A 200-row drillhole with 59 rows rendered, in jsdom. `fireEvent.keyDown`
+Tab from Litho From to Litho To, median of 60 presses, three runs each:
+
+| | median | style lookups per Tab |
+| --- | ---: | ---: |
+| before (every editable cell checked, twice) | 125–128 ms | 1,305 |
+| after (current row, then the next row if needed) | 2.5–2.6 ms | under 60 |
+
+jsdom's `getComputedStyle` is slower than a browser's, so read the ratio.
+`tests/rawLithoKeyCost.test.tsx` fails if a key press checks the whole table
+again.
+
 ## Still to measure by hand (browser)
 
 These need the real app in a browser with the backend and an AD login, so they
