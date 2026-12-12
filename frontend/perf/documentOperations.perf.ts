@@ -16,50 +16,12 @@ import {
 } from "../src/pages/RawLitho/rawLithoDocumentOperations";
 import { validateUploadDocument } from "../src/pages/UploadData/uploadDataValidation";
 import { applyCellEdits as applyUploadEdits } from "../src/pages/UploadData/uploadDataDocument";
-import { RAW_LITHO_LOOKUPS } from "../src/services/rawLithoLookupConfig";
+import { exportText, readyLookups } from "./documents";
 import type { RawLithoDocument, RawLithoRow } from "../src/types/domain";
 
 const SIZES = [1_000, 5_000, 20_000];
 const RUNS = 7;
 const results: { operation: string; rows: number; ms: number }[] = [];
-
-function exportText(rowCount: number) {
-  const rows = Array.from({ length: rowCount }, (_, index) => ({
-    id: index + 1,
-    extractionType: "",
-    corePass: String(Math.floor(index / 3) + 1),
-    recoveryStart: "",
-    recoveryEnd: "",
-    coreEnd: "",
-    lithoFrom: String(index),
-    lithoTo: String(index + 1),
-    lithoCode: "0-C",
-    colorCode: "10G4/2",
-    ca: "1",
-    om: "",
-    omFacies: "",
-    py: "",
-    ox: "2",
-    sedim: "1",
-    redoxCode: "O",
-    granulo: "3",
-    hardness: "5",
-    lithologyComments: index % 10 === 0 ? "sandy clay with carbonate nodules" : "",
-    lithologicalDescription: "",
-  }));
-  return JSON.stringify(
-    {
-      project: "ZOOVCH",
-      campaign: "2015",
-      drillhole: "GTZO_PERF",
-      created_at: "2026-08-06T09:30:08.273Z",
-      modified_at: "2026-08-06T09:32:29.045Z",
-      rows,
-    },
-    null,
-    2,
-  );
-}
 
 /* Median wall time of `run`, after one warm-up call. */
 function time(operation: string, rows: number, run: () => unknown, runs = RUNS) {
@@ -75,23 +37,6 @@ function time(operation: string, rows: number, run: () => unknown, runs = RUNS) 
 }
 
 const unavailable = { records: {}, state: {} };
-
-/* Every server list holds the codes the synthetic rows use, plus filler. */
-function readyLookups(row: Record<string, unknown>) {
-  return {
-    records: Object.fromEntries(
-      RAW_LITHO_LOOKUPS.map((lookup) => [
-        lookup.fieldKey,
-        [
-          { [lookup.codeProperty]: String(row[lookup.fieldKey] || "X") },
-          ...Array.from({ length: 50 }, (_, index) => ({ [lookup.codeProperty]: `C${index}` })),
-        ],
-      ]),
-    ),
-    state: Object.fromEntries(RAW_LITHO_LOOKUPS.map((lookup) => [lookup.fieldKey, "ready"])),
-  };
-}
-
 for (const size of SIZES) {
   it(`${size} rows`, () => {
     const text = exportText(size);

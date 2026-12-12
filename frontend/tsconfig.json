@@ -24,6 +24,8 @@
   "include": [
     "src",
     "tests",
+    "perf",
+    "vitest.perf.config.ts",
     "vite.config.ts",
     "vitest.config.ts"
   ]

@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "perf": "vitest run --config vitest.perf.config.ts --silent=false --reporter=verbose",
+    "perf:check": "vitest run --config vitest.perf.config.ts --silent=false --reporter=verbose perf/scaling.check.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {

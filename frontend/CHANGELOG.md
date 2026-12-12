@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.0.0.13
+
+Regression prevention (Phase 3 of the refactor); the app is unchanged.
+
+### Added
+- `npm run perf:check` (`perf/scaling.check.ts`), run by CI after
+  `npm run check`. It fails when a heavy operation turns quadratic again
+  (column paste and clear, the overlap check and Upload validation, each with
+  a time limit at 20,000 rows far above today's and far below the old code)
+  or when Upload Data stops reusing record checks between keystrokes (an edit
+  plus validation must cost under 40% of a full validation in the same run).
+  It was checked against the old code: the row-by-row clear took 5.8 s, and
+  validation without reuse 92%. Comparing 2,500 with 20,000 rows was tried
+  and dropped: memory effects alone made linear work grow 17–30×.
+- `docs/review-checklist.md`: what to check before a pull request, from what
+  went wrong during this refactor. Linked from the root README.
+
+### Changed
+- The synthetic perf documents moved to `perf/documents.ts`, shared by both
+  perf files. `perf/` is now type-checked.
+
 ## v1.0.0.12
 
 Repository tidy-up; the app is unchanged.

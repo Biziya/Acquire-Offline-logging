@@ -56,8 +56,11 @@ Tests:
 
 ```bash
 cd frontend && npm test
+cd frontend && npm run perf:check   # slow-down check, also run by CI
 cd backend/BackendApi && dotnet test ../BackendApi.Tests
 ```
+
+Before a pull request, go through [docs/review-checklist.md](docs/review-checklist.md).
 
 ## Website access
 
