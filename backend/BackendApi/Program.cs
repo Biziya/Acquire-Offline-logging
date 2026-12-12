@@ -146,11 +146,16 @@ else
 }
 
 // ============================================
-// Swagger
+// Swagger (Local Development Only)
 // ============================================
 
-app.UseSwagger();
-app.UseSwaggerUI();
+// On the server it would describe every endpoint to anyone who can reach
+// the site, before any AD group check (SwaggerTests).
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 // ============================================
 // HTTPS (Local Development Only)

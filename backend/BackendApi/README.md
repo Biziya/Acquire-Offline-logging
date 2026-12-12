@@ -22,8 +22,10 @@ dotnet publish -c Release -o release
 ```
 
 The `http` profile listens on `http://localhost:7047` in the `Development`
-environment and opens Swagger at `http://localhost:7047/swagger`. Swagger is
-registered in every environment. HTTPS redirection is on in Development only.
+environment and opens Swagger at `http://localhost:7047/swagger`. Swagger and
+HTTPS redirection are on in Development only: on the server (Production)
+Swagger would describe every endpoint to anyone who can reach the site, before
+any AD group check (`SwaggerTests`).
 `BackendApi.http` has ready-made requests; its upload comment still names the
 old procedure and `ACQMN01_DEV`.
 
@@ -486,6 +488,6 @@ validation, filtering, SQL errors 229 and 51001, anonymous uploads and the
 `@usr` value (`UploadData/`).
 
 For a manual check against an approved development database, upload a valid
-export in Swagger (expect `200` and `totalRows` equal to the file's rows),
+export in Swagger, running the API locally in Development (expect `200` and `totalRows` equal to the file's rows),
 upload it again (the row count for that `HOLEID` stays the same), then open
 `GET /api/dataviewer?drillhole=<HOLEID>`.
