@@ -59,3 +59,19 @@ export function readyLookups(row: Record<string, unknown>) {
     state: Object.fromEntries(RAW_LITHO_LOOKUPS.map((lookup) => [lookup.fieldKey, "ready"])),
   };
 }
+
+/*
+ * Raw Litho's lookup lists: 300 codes each, the synthetic rows' code last, so
+ * a list scan would be at its slowest.
+ */
+export function rawLithoLookupData(row: Record<string, unknown>) {
+  return Object.fromEntries(
+    RAW_LITHO_LOOKUPS.map((lookup) => [
+      lookup.fieldKey,
+      [
+        ...Array.from({ length: 299 }, (_, index) => ({ [lookup.codeProperty]: `C${index}` })),
+        { [lookup.codeProperty]: String(row[lookup.fieldKey] || "X") },
+      ],
+    ]),
+  );
+}

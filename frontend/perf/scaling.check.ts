@@ -21,15 +21,19 @@
  */
 import { describe, expect, it } from "vitest";
 import { normalizeRawLithoDocument } from "../src/pages/RawLitho/rawLithoHelpers";
-import { findOverlappingIntervalRowIds } from "../src/pages/RawLitho/rawLithoValidation";
+import {
+  canonicalizeLookupCodes,
+  findOverlappingIntervalRowIds,
+  hasInvalidLookupValues,
+} from "../src/pages/RawLitho/rawLithoValidation";
 import {
   applyCellEdits,
   clearDocumentCells,
 } from "../src/pages/RawLitho/rawLithoDocumentOperations";
 import { validateUploadDocument } from "../src/pages/UploadData/uploadDataValidation";
 import { applyCellEdits as applyUploadEdits } from "../src/pages/UploadData/uploadDataDocument";
-import type { RawLithoDocument, RawLithoRow } from "../src/types/domain";
-import { exportText, readyLookups } from "./documents";
+import type { LookupData, RawLithoDocument, RawLithoRow } from "../src/types/domain";
+import { exportText, rawLithoLookupData, readyLookups } from "./documents";
 
 const ROWS = 20_000;
 const RUNS = 5;
@@ -89,6 +93,17 @@ const QUADRATIC_GUARDS: [name: string, limit: number, prepare: () => () => unkno
   ["Raw Litho: overlap check, one interval spans all", 1_000, () => {
     const rows = spanning(rawLitho(ROWS));
     return () => findOverlappingIntervalRowIds(rows);
+  }],
+  // Scanned every 300-code list per cell until v1.0.0.14: 2.5 s each.
+  ["Raw Litho: lookup code check on Save", 250, () => {
+    const document = rawLitho(ROWS);
+    const lookupData = rawLithoLookupData(document.rows[0] ?? {}) as LookupData;
+    return () => hasInvalidLookupValues(document.rows, lookupData);
+  }],
+  ["Raw Litho: respell codes as the list does, on import", 250, () => {
+    const document = rawLitho(ROWS);
+    const lookupData = rawLithoLookupData(document.rows[0] ?? {}) as LookupData;
+    return () => canonicalizeLookupCodes(document.rows, lookupData);
   }],
   ["Upload Data: validate a loaded file", 3_000, () => {
     const document = upload(ROWS);

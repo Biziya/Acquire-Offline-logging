@@ -5,6 +5,7 @@ import type {
   RowIssue,
   LookupDefinition,
   LookupData,
+  LookupRecord,
 } from "../../types/domain";
 import { RAW_LITHO_ALL_LOOKUPS } from "../../services/rawLithoLookupConfig";
 import { REQUIRED_COLUMN_KEY_LIST } from "./constants";
@@ -64,6 +65,44 @@ export function normalizeLookupCode(value: unknown) {
   return String(value).trim().toLowerCase();
 }
 
+/*
+ * Each lookup list as a table from normalized code to the code as the list
+ * writes it (the first record wins, as a scan from the top would). Built on
+ * first use and kept while the list is the same array: lists are never
+ * changed in place, only replaced. Save, import and paste used to scan the
+ * whole list for every cell: 2.5 s at 20,000 rows with 300-code lists.
+ */
+const lookupIndexes = new WeakMap<readonly LookupRecord[], Map<string, Map<string, unknown>>>();
+
+function getLookupIndex(records: readonly LookupRecord[], codeProperty: string) {
+  let byProperty = lookupIndexes.get(records);
+  if (!byProperty) {
+    byProperty = new Map();
+    lookupIndexes.set(records, byProperty);
+  }
+  let index = byProperty.get(codeProperty);
+  if (!index) {
+    index = new Map();
+    for (const record of records) {
+      const code = record?.[codeProperty];
+      const key = normalizeLookupCode(code);
+      if (!index.has(key)) index.set(key, code);
+    }
+    byProperty.set(codeProperty, index);
+  }
+  return index;
+}
+
+/* The list's own spelling of `value` (any case, spaces ignored), or undefined. */
+export function findListCode(records: readonly LookupRecord[], codeProperty: string, value: unknown) {
+  return getLookupIndex(records, codeProperty).get(normalizeLookupCode(value));
+}
+
+/* Whether `value` is in the list (any case, spaces ignored). */
+export function isListedCode(records: readonly LookupRecord[], codeProperty: string, value: unknown) {
+  return getLookupIndex(records, codeProperty).has(normalizeLookupCode(value));
+}
+
 function isUnknownLookupValue(
   row: RawLithoRow,
   lookup: LookupDefinition,
@@ -76,9 +115,7 @@ function isUnknownLookupValue(
   const records = lookup.options ?? lookupData[lookup.fieldKey] ?? [];
   if (skipUnavailable && records.length === 0) return false;
 
-  return !records.some(
-    (record) => normalizeLookupCode(record?.[lookup.codeProperty]) === value,
-  );
+  return !isListedCode(records, lookup.codeProperty, value);
 }
 
 /*
@@ -100,9 +137,7 @@ export function canonicalizeLookupCodes(
       if (!code) continue;
 
       const records = lookup.options ?? lookupData[lookup.fieldKey] ?? [];
-      const match = records.find(
-        (record) => normalizeLookupCode(record?.[lookup.codeProperty]) === code,
-      )?.[lookup.codeProperty];
+      const match = findListCode(records, lookup.codeProperty, code);
 
       if (typeof match === "string" && match !== value) {
         changed ??= { ...row };

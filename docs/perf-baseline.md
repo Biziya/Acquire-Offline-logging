@@ -117,6 +117,22 @@ jsdom's `getComputedStyle` is slower than a browser's, so read the ratio.
 `tests/rawLithoKeyCost.test.tsx` fails if a key press checks the whole table
 again.
 
+## Raw Litho: lookup code checks (v1.0.0.14)
+
+Save checks every code against its list, import respells codes as the list
+writes them, and paste matches pasted codes. Each scanned the whole list for
+every cell. Lists of 300 codes, the rows' code last; fastest of 5, ms:
+
+| Operation | 1,000 | 5,000 | 20,000 |
+| --- | ---: | ---: | ---: |
+| Save check (`hasInvalidLookupValues`): before | 40 | 205 | 2,510 |
+| Save check: after (one index per list) | 0.7 | 3.5 | 15–17 |
+| Import respelling (`canonicalizeLookupCodes`): before | 40 | 209 | 2,511 |
+| Import respelling: after | 0.7 | 2.5–3.5 | 10–11 |
+
+`npm run perf:check` guards both at 20,000 rows (limit 250 ms; the old code
+took 1.3–1.5 s there).
+
 ## Still to measure by hand (browser)
 
 These need the real app in a browser with the backend and an AD login, so they

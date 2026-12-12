@@ -1,7 +1,7 @@
 import type { LookupData, RawLithoRow, RowField } from "../../types/domain";
 import { RAW_LITHO_LOOKUP_BY_FIELD } from "../../services/rawLithoLookupConfig";
 import { COMMENT_FIELD_KEYS, tableColumns } from "./constants";
-import { normalizeLookupCode, toDepthText } from "./rawLithoValidation";
+import { findListCode, normalizeLookupCode, toDepthText } from "./rawLithoValidation";
 import { normalizeFieldValue } from "./rawLithoHelpers";
 import { removeWhitespace } from "../../utils/format";
 import * as shared from "../../components/dataTable/tableSelection";
@@ -138,9 +138,8 @@ function toCellValue(columnKey: RowField, pastedText: string, lookupData: Lookup
     const code = normalizeLookupCode(text);
     if (!code) return "";
 
-    const match = getLookupRecords(columnKey, lookupData)?.find(
-      (record) => normalizeLookupCode(record?.[lookup.codeProperty]) === code,
-    )?.[lookup.codeProperty];
+    const records = getLookupRecords(columnKey, lookupData);
+    const match = records ? findListCode(records, lookup.codeProperty, code) : undefined;
 
     return typeof match === "string" ? match.trim() : null;
   }
