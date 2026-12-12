@@ -14,4 +14,20 @@ import { cleanup, configure } from "@testing-library/react";
  */
 configure({ asyncUtilTimeout: 10_000 });
 
-afterEach(cleanup);
+/*
+ * Unmount, then let the Raw Litho autosave finish before the next test seeds
+ * its draft. The save queue is a module singleton: a test that ends while a
+ * save is running and a newer edit is staged has that edit written only after
+ * the running write, which under load was after the next test's
+ * writeRawLithoDraft. That test then opened the previous test's rows, so its
+ * focus and value assertions failed at random (tests/testIsolation.test.ts).
+ * One hook, so the order is fixed: Vitest runs separate afterEach hooks in
+ * reverse. A save that fails on purpose stays failed (flushAll resolves false).
+ * Imported here, not at the top: a static import would load the queue before
+ * a test file's vi.mock of the draft database, binding it to the real one.
+ */
+afterEach(async () => {
+  cleanup();
+  const { rawLithoSaveQueue } = await import("../src/services/IndexDB/rawLithoSaveQueue");
+  await rawLithoSaveQueue.flushAll();
+});

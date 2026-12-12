@@ -39,6 +39,30 @@ What this says:
 - **Import of a 20,000-row file** takes about 0.23 s on the main thread, so a
   Web Worker (P10) is not needed.
 
+## Changes measured against this baseline
+
+### v1.0.0.5: column paste and clear (P3)
+
+`applyCellEdits` grouped the edits by row once and found overlaps in one pass,
+and `clearDocumentCells` groups the cells by row. `tests/pasteEquivalence.test.ts`
+compares the result with the original algorithm on 3,000 random cases each.
+Same machine, two runs (ms):
+
+| Operation | 1,000 | 5,000 | 20,000 |
+| --- | ---: | ---: | ---: |
+| applyCellEdits, column paste, before | 155.2 | 5,418.4 | not run (minutes) |
+| applyCellEdits, column paste, after | 5.6 / 7.0 | 33.5 / 40.7 | 221.8 / 243.5 |
+| clearDocumentCells, whole column, after | 0.7 / 1.0 | 5.7 / 5.0 | 51.2 / 54.9 |
+
+About 150 times faster at 5,000 rows. A paste down a whole column no longer
+freezes the page.
+
+Timings on this machine vary by up to about 30% between runs (JSON.parse of
+20,000 rows: 28 ms in the baseline, 17 ms later). Compare old and new code in
+the same run before calling something a regression. Done this way for
+`validateUploadDocument` after v1.0.0.4's new checks, the old and new versions
+measured 45 / 43, 30 / 59 and 55 / 74 ms at 20,000 rows: no clear change.
+
 ## Bundle
 
 `npx vite build` (all routes in one chunk; only Raw Extraction is lazy, and it

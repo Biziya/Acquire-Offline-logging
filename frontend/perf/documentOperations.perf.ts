@@ -10,7 +10,10 @@
 import { afterAll, it } from "vitest";
 import { normalizeRawLithoDocument } from "../src/pages/RawLitho/rawLithoHelpers";
 import { findOverlappingIntervalRowIds } from "../src/pages/RawLitho/rawLithoValidation";
-import { applyCellEdits } from "../src/pages/RawLitho/rawLithoDocumentOperations";
+import {
+  applyCellEdits,
+  clearDocumentCells,
+} from "../src/pages/RawLitho/rawLithoDocumentOperations";
 import { validateUploadDocument } from "../src/pages/UploadData/uploadDataValidation";
 import type { RawLithoDocument, RawLithoRow } from "../src/types/domain";
 
@@ -99,17 +102,17 @@ for (const size of SIZES) {
       findOverlappingIntervalRowIds(spanning),
     );
 
-    // O(rows × edits): 20,000 rows would take minutes, so it is skipped there.
-    if (size <= 5_000) {
-      const columnPaste = document.rows.map((row) => ({
-        rowId: String(row.id),
-        columnKey: "lithologyComments" as const,
-        value: "pasted",
-      }));
-      time("Raw Litho: applyCellEdits, column paste (1 edit per row)", size, () =>
-        applyCellEdits(document, columnPaste), 3,
-      );
-    }
+    const columnPaste = document.rows.map((row) => ({
+      rowId: String(row.id),
+      columnKey: "lithologyComments" as const,
+      value: "pasted",
+    }));
+    time("Raw Litho: applyCellEdits, column paste (1 edit per row)", size, () =>
+      applyCellEdits(document, columnPaste),
+    );
+    time("Raw Litho: clearDocumentCells, whole column", size, () =>
+      clearDocumentCells(document, columnPaste),
+    );
   });
 }
 

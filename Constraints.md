@@ -5,6 +5,9 @@ These rules decide what may be entered in the Raw Litho table and what Upload Da
 Each rule lists where it is enforced:
 - `validation` means `frontend/src/pages/RawLitho/rawLithoValidation.ts`.
 - `upload` means `frontend/src/pages/UploadData/uploadDataValidation.ts`.
+- `server` means `backend/BackendApi/Controllers/UploadData/UploadDataValidator.cs` (with `ConditionalRules.cs` and `UploadLookups.cs`).
+
+`upload` and `server` must decide the same errors. Both run the cases in `shared/validation-fixtures/upload-cases.json`; a rule change adds or updates a case there.
 
 ## 1. Columns
 
@@ -49,7 +52,7 @@ Where it's enforced: `REQUIRED_COLUMN_KEY_LIST` in `constants.ts`, and `hasValue
 | --- | --- | --- | --- |
 | Format | `12`, `12.5`, `.5`, `12.` | negative, `1e3`, `0x1A`, `+5`, text | refused (input or paste) |
 | Decimal comma | `12,5` when pasting (read as `12.5`) | | |
-| Order | From **less than** To (`101` to `111`) | From above To (`111` to `101`); same depth twice (`12` to `12`) | **both depth cells red**, tooltip "From must be less than To.", plus a toast |
+| Order | From **less than** To (`101` to `111`) | From above To (`111` to `101`); same depth twice (`12` to `12`) | **both depth cells red**, tooltip "From must be less than To.", plus a toast (typed or pasted) |
 | Overlap | intervals that touch (`0`–`10` and `10`–`20`) | intervals that cross (`0`–`10` and `5`–`12`); the same interval twice | **orange** depth cells, tooltip "This interval overlaps another row" |
 | Comparison | by number: `120` equals `120.0` | | |
 | Sorting | rows re-sort by From when you leave a depth cell or press Enter | | |
@@ -69,7 +72,7 @@ Where it's enforced:
 | Case | typing, pasting and import match without regard to case and store the list's own spelling (`01m` → `01M`) |
 | Empty list | the cell shows `No values` and is disabled |
 
-Where it's enforced: `LookupAutocomplete.tsx`, and `canonicalizeLookupCodes` and `hasInvalidLookupValues` in validation.
+Where it's enforced: `components/dataTable/LookupAutocomplete.tsx`, and `canonicalizeLookupCodes` and `hasInvalidLookupValues` in validation.
 
 ## 5. Conditional rules
 
@@ -93,7 +96,7 @@ Where it's enforced: `CONDITIONAL_RULE_CODES` and `findConditionalRuleIssues` in
 | Field | Rule |
 | --- | --- |
 | Lithology Comments, Lithological Description | spaces kept; Lithology Comments drops leading spaces |
-| Every other field | all spaces removed while typing or pasting |
+| Every other field | all spaces removed while typing or pasting, including a multi-cell paste (`2 6C` → `26C`) |
 
 Where it's enforced: `COMMENT_FIELD_KEYS` in `constants.ts`, and `normalizeFieldValue` in `rawLithoHelpers.ts`.
 
@@ -143,10 +146,13 @@ Where it's enforced: the Save handler in `RawLitho.tsx`.
 
 | Severity | What | Effect |
 | --- | --- | --- |
-| Error | a missing project, drillhole or rows; a depth that is missing, empty or not a number; From not less than To; a duplicate interval; an unknown list code; a broken conditional rule; a non-text value in a text field | **blocks the upload** |
-| Warning | an empty required list field; a missing campaign or timestamp; lists that could not be checked (lookup data unavailable) | allowed |
+| Error | a missing project, drillhole or rows; a depth that is missing, empty or not a number (section 3); From not less than To; an interval that overlaps another, or the same interval twice (both rows); an unknown list code (any case, spaces around ignored); a broken conditional rule, with codes read as their list spells them (`01m` is `01M`); a non-text value in a text field | **blocks the upload** |
+| Error | a value the database would cut or round: project over 10 characters, drillhole over 20, a code over 20, Lithology Comments over 254, a depth with more than 2 decimals (`12.505`; `12.500` is fine) | **blocks the upload** |
+| Warning | an empty required list field; a missing campaign or timestamp, or one that is not valid (neither is stored); lists that could not be checked (lookup data unavailable) | allowed |
 
-Where it's enforced: `upload`.
+Granulo and Hardness are always checked against `0`–`9`, even when the other lists are unavailable. A row's `id` is not checked (it is not stored).
+
+Where it's enforced: `upload` and `server`. The Raw Litho page does not check the database limits; they show on Upload Data.
 
 ## 11. Cell colours
 

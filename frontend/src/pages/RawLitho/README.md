@@ -16,7 +16,6 @@ RawLitho/
   RawLithoFilters.tsx             drillhole search, Project and Campaign
   RawLithoTable.tsx               table, row buttons, paging, copy and paste
   RawLithoRow.tsx                 one editable row and its cell highlights
-  LookupAutocomplete.tsx          dropdown cell (also used by Upload Data)
   config.yaml / config.ts         title, overscan, row height, columns
   constants.ts                    visible columns, required fields, toasts
   drillholeOrdering.ts            order of the drillhole list
@@ -26,7 +25,6 @@ RawLitho/
   rawLithoHelpers.ts              normalising, import parsing, JSON export
   rawLithoImportService.ts        checks an import before anything is written
   rawLithoClipboard.ts            copy text and paste planning
-  tableNavigation.ts              arrow, Tab and Delete handling
   hooks/
     useRawLithoWorkspace.ts       the open document, add/remove/edit rows
     useRawLithoDraftPersistence.ts  load, autosave and retry
@@ -36,6 +34,22 @@ RawLitho/
     useWorkingDrillholes.ts       which drillholes have saved data
     useRawLithoShortcuts.ts       F4, F5, PageUp, PageDown (one screen)
     useRawLithoRowFocus.ts        keeps the caret on the right row
+```
+
+Shared with Upload Data (and the Database Viewer where noted), in
+`src/components/dataTable/`:
+
+```text
+components/dataTable/
+  LookupAutocomplete.tsx          dropdown cell
+  tableNavigation.ts              arrow, Tab and Delete handling in a cell
+  clipboardText.ts                clipboard text to a grid of cells
+  useTableSelection.ts            cell and row selection
+  tableSelection.ts               selection helpers (pure)
+  SelectionBar.tsx                bar above the table: Clear, Delete
+  RowHeaderCell.tsx               row number and No. header cells
+  ColumnHeaderCells.tsx           column headers with the required * (also Database Viewer)
+  SpacerRow.tsx, virtualWindow.ts rows outside the view (also Database Viewer)
 ```
 
 ## Logging a drillhole
@@ -258,7 +272,7 @@ value" when you leave the cell and is not saved over the old value. Pasted and
 imported codes match case-insensitively and are stored in the list's own
 spelling.
 
-`LookupAutocomplete.tsx` is shared with Upload Data. `isEnabled` turns the
+`components/dataTable/LookupAutocomplete.tsx` is shared with Upload Data. `isEnabled` turns the
 cell on, and the optional `inputData` prop passes `data-*` attributes to the
 input. A cell with an empty list shows `No values` and is disabled.
 
@@ -320,7 +334,8 @@ as one value. A depth is a plain non-negative decimal; a decimal comma
 A paste is all or nothing. It is rejected, and no cell changes, if it runs past
 the last row or column (paste never adds rows), touches a disabled cell, puts
 text in a depth or an unknown code in a lookup, empties a required field, or
-creates an inverted or overlapping interval. Planning is in `planPaste()`
+leaves From not less than To (`12` to `12` included) or an overlapping
+interval. Spaces are removed from pasted codes and depths (`2 6C` → `26C`). Planning is in `planPaste()`
 (`rawLithoClipboard.ts`); the edit is applied by `applyCellEdits()`
 (`rawLithoDocumentOperations.ts`).
 
@@ -430,10 +445,10 @@ The conditional-rule warning on Save is built in `RawLitho.tsx` from
 | row sorting | `sortRowsByLithoFrom()` in `rawLithoSorting.ts` |
 | drillhole list order, recent limit | `drillholeOrdering.ts` |
 | shortcuts | `hooks/useRawLithoShortcuts.ts`, and the list in `src/components/KeyboardShortcuts.tsx` |
-| cell navigation | `tableNavigation.ts`, moving past the rendered rows in `RawLithoTable.tsx` |
-| copy and paste | `rawLithoClipboard.ts`, handlers in `RawLithoTable.tsx` |
-| dropdown behaviour | `LookupAutocomplete.tsx` (affects Upload Data too) |
+| cell navigation | `components/dataTable/tableNavigation.ts`, moving past the rendered rows in `RawLithoTable.tsx` |
+| copy and paste | `rawLithoClipboard.ts`, `components/dataTable/clipboardText.ts`, handlers in `RawLithoTable.tsx` |
+| dropdown behaviour | `components/dataTable/LookupAutocomplete.tsx` (affects Upload Data too) |
 | dropdown sources | `src/services/rawLithoLookupConfig.ts` |
 | autosave timing | `SAVE_DELAY` and `RETRY_DELAY` in `hooks/useRawLithoDraftPersistence.ts` |
-| table cell styles | `CELL_INPUT`, `REQUIRED_MARK` in `src/components/dataTableStyles.ts` |
+| table cell styles | `CELL_INPUT`, `CELL_SELECTED`, `CELL_NORMAL`, `REQUIRED_MARK` in `src/components/dataTableStyles.ts` |
 | import checks and dialog text | `rawLithoImportService.ts`, `readRawLithoImport()` in `rawLithoHelpers.ts` |

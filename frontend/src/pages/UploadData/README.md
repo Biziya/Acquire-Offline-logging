@@ -147,7 +147,7 @@ then the data columns. Required columns show a red `*`. Status shows a tick,
 
 ### Lookup cells
 
-Lookup cells use Raw Litho's `LookupAutocomplete`, so they behave the same on
+Lookup cells use the shared `LookupAutocomplete` (`src/components/dataTable/`), so they behave the same on
 both pages:
 
 - a dropdown arrow, and the list opens on focus with an Empty option first;
@@ -175,8 +175,11 @@ document again.
 
 | Severity | Checks |
 | --- | --- |
-| error (blocks upload) | missing project or drillhole; `rows` missing or empty; a row that is not an object; an id that is not a whole number; missing, empty or non-numeric depth (the server rejects a record without Litho From and Litho To); a non-text value in a text field; an invalid timestamp; Litho From not less than Litho To; duplicate interval; unknown lookup code (when the list loaded); a broken conditional rule (Raw Litho README, *Conditional rules*) |
-| warning | required field empty; campaign or timestamp missing; lookup codes still loading or not checked |
+| error (blocks upload) | missing project or drillhole; `rows` missing or empty; a row that is not an object; missing, empty or non-numeric depth (the server rejects a record without Litho From and Litho To); a non-text value in a text field; Litho From not less than Litho To; an interval that overlaps another or repeats (both records are marked); unknown lookup code, in any case (when the list loaded; Granulo and Hardness always take 0–9); a broken conditional rule, with codes read as their list spells them (Raw Litho README, *Conditional rules*); a value the database would cut or round: project over 10 characters, drillhole over 20, a code over 20, comments over 254, a depth with more than 2 decimals |
+| warning | required field empty; campaign or timestamp missing or not valid (neither is stored); lookup codes still loading or not checked |
+
+The server (`UploadDataValidator.cs`) decides the same errors. Both are tested
+against `shared/validation-fixtures/upload-cases.json`.
 
 ## Saving the draft
 

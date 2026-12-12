@@ -6,15 +6,15 @@ import {
   isClearCellRequest,
   markKeyAsHandled,
 } from "./tableNavigation";
-import { CELL_INPUT } from "../../components/dataTableStyles";
+import { CELL_INPUT } from "../dataTableStyles";
 import {
   DROPDOWN_MUTED,
   DROPDOWN_OPTION_ACTIVE,
   DROPDOWN_OPTION_HOVER,
   TABLE_DROPDOWN_MENU,
   TABLE_DROPDOWN_OPTION,
-} from "../../components/dropdownStyles";
-import { useAnchoredMenuStyle } from "../../components/useAnchoredMenuStyle";
+} from "../dropdownStyles";
+import { useAnchoredMenuStyle } from "../useAnchoredMenuStyle";
 import { removeWhitespace } from "../../utils/format";
 
 interface LookupAutocompleteProps {
@@ -80,7 +80,7 @@ function getOptions(records: readonly LookupRecord[], codeProperty: string) {
 function normalize(value: unknown) {
   return value === null || value === undefined
     ? ""
-    : String(value).trim().toLocaleLowerCase();
+    : String(value).trim().toLowerCase();
 }
 
 function toInputValue(value: unknown) {
