@@ -17,9 +17,9 @@ import {
   touchRawLithoDocument,
 } from "./rawLithoHelpers";
 import {
+  findOverlappingIntervalRowIds,
   findRowIssue,
   getMissingRequiredFields,
-  overlapsAnotherInterval,
   hasInvalidDepthRange,
 } from "./rawLithoValidation";
 import { sortRowsByLithoFrom } from "./rawLithoSorting";
@@ -70,7 +70,7 @@ export function commitDepth(lithoDocument: RawLithoDocument, rowId: RowId) {
 function findEditIssue(
   original: RawLithoRow,
   row: RawLithoRow,
-  rows: RawLithoRow[],
+  overlapsAnotherRow: (row: RawLithoRow) => boolean,
 ): RowIssueKind | null {
   const missingBefore = getMissingRequiredFields(original);
 
@@ -78,8 +78,19 @@ function findEditIssue(
     return "missingRequiredFields";
   // Constraints.md §8: a paste may not make From not less than To (12–12 too).
   if (hasInvalidDepthRange(row)) return "invalidDepthRange";
-  if (overlapsAnotherInterval(row, rows)) return "overlappingInterval";
+  if (overlapsAnotherRow(row)) return "overlappingInterval";
   return null;
+}
+
+/* The items for each row id, in their original order. */
+function groupByRowId<Item extends { rowId: string }>(items: readonly Item[]) {
+  const byRow = new Map<string, Item[]>();
+  for (const item of items) {
+    const list = byRow.get(item.rowId);
+    if (list) list.push(item);
+    else byRow.set(item.rowId, [item]);
+  }
+  return byRow;
 }
 
 /*
@@ -88,22 +99,31 @@ function findEditIssue(
  *
  * A paste may not empty a required field that has a value, invert a depth range
  * or make intervals overlap. Rows keep their ids and complete objects.
+ *
+ * Edits are grouped by row and the overlaps found in one pass, so a paste down
+ * a whole column stays fast (it was O(rows × edits): 5.4 s at 5,000 rows, see
+ * docs/perf-baseline.md). tests/pasteEquivalence.test.ts checks the result is
+ * the same as the original row-by-row algorithm.
  */
 export function applyCellEdits(
   lithoDocument: RawLithoDocument,
   edits: CellEdit[],
 ): { document: RawLithoDocument; issue: RowIssueKind | null } {
+  const editsByRow = groupByRowId(edits);
   const rows = lithoDocument.rows.map((row) =>
-    edits
-      .filter((edit) => edit.rowId === String(row.id))
-      .reduce(
-        (next, edit) =>
-          next[edit.columnKey] === edit.value
-            ? next
-            : { ...next, [edit.columnKey]: edit.value },
-        row,
-      ),
+    (editsByRow.get(String(row.id)) ?? []).reduce(
+      (next, edit) =>
+        next[edit.columnKey] === edit.value
+          ? next
+          : { ...next, [edit.columnKey]: edit.value },
+      row,
+    ),
   );
+
+  // Found once, and only if a changed row gets as far as the overlap check.
+  let overlappingIds: Set<RowId> | null = null;
+  const overlapsAnotherRow = (row: RawLithoRow) =>
+    (overlappingIds ??= findOverlappingIntervalRowIds(rows)).has(row.id);
 
   let hasChanges = false;
 
@@ -111,7 +131,7 @@ export function applyCellEdits(
     const original = lithoDocument.rows[index];
     if (!original || row === original) continue;
 
-    const issue = findEditIssue(original, row, rows);
+    const issue = findEditIssue(original, row, overlapsAnotherRow);
     if (issue) return { document: lithoDocument, issue };
     hasChanges = true;
   }
@@ -191,9 +211,11 @@ export function clearDocumentCells(
   cells: readonly CellRef[],
 ): RawLithoDocument {
   let hasChanges = false;
+  // Grouped once: a select-all clear was O(rows × cells).
+  const cellsByRow = groupByRowId(cells);
   const rows = lithoDocument.rows.map((row) => {
-    const fields = cells
-      .filter((cell) => cell.rowId === String(row.id) && row[cell.columnKey] !== "")
+    const fields = (cellsByRow.get(String(row.id)) ?? [])
+      .filter((cell) => row[cell.columnKey] !== "")
       .map((cell) => cell.columnKey);
     if (fields.length === 0) return row;
 
