@@ -22,6 +22,7 @@ UploadData/
 ├── UploadFileSection.tsx    1. File
 ├── DatasetSummary.tsx       2. Dataset
 ├── UploadDataTable.tsx      3. Records (virtualized, editable)
+├── UploadDataRow.tsx        one record; redrawn only when its own data changes
 ├── ValidationSummary.tsx    4. Validation summary
 ├── uploadDataDocument.ts    the working document and applyCellEdits
 ├── uploadDataValidation.ts  pure validation of the working document
@@ -172,6 +173,12 @@ object or list.
 `validateUploadDocument` is pure. It runs on a deferred copy of the document
 so typing stays responsive, and Upload to database validates the latest
 document again.
+
+It runs on every edit, but only the edited record is checked again: each
+record's own problems are kept per record object and per lookup lists, and
+an edit replaces the record object. Overlaps are always checked across the
+whole file. `tests/uploadValidationReuse.test.ts` compares the result with a
+fresh validation after thousands of random edits.
 
 | Severity | Checks |
 | --- | --- |

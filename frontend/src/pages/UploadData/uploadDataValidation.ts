@@ -42,7 +42,7 @@ import { getDocumentRows, type UploadDocument } from "./uploadDataDocument";
 type IssueSeverity = "error" | "warning";
 export type RowStatus = "valid" | "warning" | "error";
 
-interface UploadIssue {
+export interface UploadIssue {
   severity: IssueSeverity;
   message: string;
   field?: RowField;
@@ -58,7 +58,7 @@ export interface UploadLookups {
 export interface UploadValidation {
   documentIssues: UploadIssue[];
   /* Index-aligned with the rows; undefined for a row with no issues. */
-  rowIssues: (UploadIssue[] | undefined)[];
+  rowIssues: (readonly UploadIssue[] | undefined)[];
   rowStatus: RowStatus[];
   counts: { total: number; valid: number; warning: number; error: number };
   hasBlockingErrors: boolean;
@@ -345,13 +345,50 @@ function findOverlappingIntervals(rows: readonly unknown[]) {
   return partners;
 }
 
+/*
+ * The page validates the whole file on every keystroke, but an edit changes
+ * one record. A record's own problems depend only on the record and the
+ * lookup lists, and an edit replaces the record object (applyCellEdits), so
+ * they are kept per record object, per lookups object, and reused. Overlaps
+ * depend on the other records and are always found anew.
+ *
+ * The cached arrays are shared between results: nothing may change them.
+ */
+const reuse = new WeakMap<
+  UploadLookups,
+  { lookupCodes: LookupCodes; issuesByRow: WeakMap<object, readonly UploadIssue[]> }
+>();
+
+function getReuse(lookups: UploadLookups) {
+  let entry = reuse.get(lookups);
+  if (!entry) {
+    entry = { lookupCodes: buildLookupCodes(lookups), issuesByRow: new WeakMap() };
+    reuse.set(lookups, entry);
+  }
+  return entry;
+}
+
+function validateRowReusing(
+  row: unknown,
+  { lookupCodes, issuesByRow }: ReturnType<typeof getReuse>,
+) {
+  if (!isRecord(row)) return validateRow(row, lookupCodes);
+  let issues = issuesByRow.get(row);
+  if (!issues) {
+    issues = validateRow(row, lookupCodes);
+    issuesByRow.set(row, issues);
+  }
+  return issues;
+}
+
 export function validateUploadDocument(
   document: UploadDocument,
   lookups: UploadLookups,
 ): UploadValidation {
   const documentIssues = validateMetadata(document);
   const rows = getDocumentRows(document);
-  const lookupCodes = buildLookupCodes(lookups);
+  const reused = getReuse(lookups);
+  const { lookupCodes } = reused;
 
   const unchecked = RAW_LITHO_LOOKUPS.filter(
     (lookup) => lookupCodes.get(lookup.fieldKey) === null,
@@ -368,8 +405,8 @@ export function validateUploadDocument(
     });
   }
 
-  const rowIssues: (UploadIssue[] | undefined)[] = rows.map((row) => {
-    const issues = validateRow(row, lookupCodes);
+  const rowIssues: (readonly UploadIssue[] | undefined)[] = rows.map((row) => {
+    const issues = validateRowReusing(row, reused);
     return issues.length > 0 ? issues : undefined;
   });
 

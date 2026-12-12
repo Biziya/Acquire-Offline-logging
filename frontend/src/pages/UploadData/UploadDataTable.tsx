@@ -1,26 +1,22 @@
 import type { Notify, RowField } from "../../types/domain";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { isRecord } from "../../types/validation";
 import { DEPTH_FIELDS } from "../../types/rawLithoSchema";
+import UploadDataRow, { type DepthDraft } from "./UploadDataRow";
 import { canLeaveCell, isKeyAlreadyHandled, markKeyAsHandled } from "../../components/dataTable/tableNavigation";
 import { isTabularClipboard, parseClipboardText } from "../../components/dataTable/clipboardText";
-import LookupAutocomplete from "../../components/dataTable/LookupAutocomplete";
 import { rawLithoConfig } from "../RawLitho/config";
 import {
-  COMMENT_FIELD_KEYS,
-  COMPACT_COLUMN_KEYS,
   REQUIRED_COLUMN_KEYS,
   tableColumns as columns,
 } from "../RawLitho/constants";
-import { removeWhitespace } from "../../utils/format";
-import { RAW_LITHO_LOOKUP_BY_FIELD } from "../../services/rawLithoLookupConfig";
 import { cellText, isEditableValue, type CellEdit } from "./uploadDataDocument";
-import type { RowStatus, UploadLookups, UploadValidation } from "./uploadDataValidation";
+import type { UploadLookups, UploadValidation } from "./uploadDataValidation";
 import { uploadDataConfig } from "./config";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import SelectionBar from "../../components/dataTable/SelectionBar";
-import RowHeaderCell, { SelectAllHeaderCell } from "../../components/dataTable/RowHeaderCell";
+import { SelectAllHeaderCell } from "../../components/dataTable/RowHeaderCell";
 import { useTableSelection } from "../../components/dataTable/useTableSelection";
 import ColumnHeaderCells from "../../components/dataTable/ColumnHeaderCells";
 import SpacerRow from "../../components/dataTable/SpacerRow";
@@ -31,14 +27,9 @@ import {
   type CellRef,
 } from "../../components/dataTable/tableSelection";
 import {
-  BODY_CELL,
-  CELL_INPUT,
-  CELL_NORMAL,
-  CELL_SELECTED,
   HEADER_CELL,
   TABLE,
   TABLE_FRAME,
-  bodyRowClass,
   toPercentWidths,
 } from "../../components/dataTableStyles";
 
@@ -80,22 +71,6 @@ const [indexWidth = "auto", statusWidth, ...columnWidths] = toPercentWidths([
 const COLUMN_KEYS: readonly RowField[] = columns.map((column) => column.key);
 const RECORD = "record";
 
-// Strongest first: the selection shows over error / warning.
-const CELL_STATES = {
-  selected: `upload-cell--selected ${CELL_SELECTED}`,
-  error:
-    "upload-cell--error bg-rl-danger-soft shadow-[inset_0_0_0_2px_var(--color-rl-required-soft)] focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)]",
-  warning:
-    "upload-cell--warning bg-rl-warning-soft shadow-[inset_0_0_0_2px_var(--color-rl-warning-border)] focus-within:shadow-[inset_0_0_0_2px_var(--color-rl-cell-ring)]",
-  normal: CELL_NORMAL,
-};
-
-const STATUS_MARKS: Record<RowStatus, { icon: string; className: string; text: string }> = {
-  valid: { icon: "M5 12.5l4.5 4.5L19 7.5", className: "text-rl-success", text: "Valid" },
-  warning: { icon: "M12 7v6M12 17h.01", className: "text-rl-warning", text: "Warning" },
-  error: { icon: "m7 7 10 10M17 7 7 17", className: "text-rl-danger", text: "Invalid" },
-};
-
 function getCellPosition(target: EventTarget | null): CellPosition | null {
   const input =
     target instanceof Element ? target.closest<HTMLElement>("[data-cell]") : null;
@@ -104,28 +79,6 @@ function getCellPosition(target: EventTarget | null): CellPosition | null {
   return position === undefined || column === undefined || Number.isNaN(position + column)
     ? null
     : { position, column };
-}
-
-interface DepthDraft {
-  rowIndex: number;
-  field: RowField;
-  text: string;
-}
-
-/*
- * A depth that is a JSON number is stored as a number on every keystroke, so
- * "5." would show as "5" and lose its dot. While the cell has focus it shows
- * the typed text instead, as long as that text still means the stored value
- * (an undo or paste meanwhile shows the new value). Leaving the cell drops
- * the typed text and shows the stored value.
- */
-function shownDepthText(draft: DepthDraft | null, rowIndex: number, field: RowField, value: string) {
-  if (!draft || draft.rowIndex !== rowIndex || draft.field !== field) return value;
-  if (draft.text === value) return value;
-  const typed = draft.text.trim();
-  return typed !== "" && value.trim() !== "" && Number(typed) === Number(value)
-    ? draft.text
-    : value;
 }
 
 /*
@@ -162,6 +115,20 @@ function UploadDataTable({
     | null
   >(null);
   const isBlocked = isReadOnly || pendingDelete !== null;
+
+  /*
+   * Records are memoized (UploadDataRow), so the cell callbacks must keep
+   * their identity: they read the latest onEdit through a ref.
+   */
+  const onEditRef = useRef(onEdit);
+  useLayoutEffect(() => {
+    onEditRef.current = onEdit;
+  });
+  const handleCellChange = useCallback((rowIndex: number, field: RowField, text: string) => {
+    if (DEPTH_FIELDS.has(field)) setDepthDraft({ rowIndex, field, text });
+    onEditRef.current([{ rowIndex, field, text }]);
+  }, []);
+  const clearDepthDraft = useCallback(() => setDepthDraft(null), []);
 
   // Selection row ids are record indices as text, in display order.
   const rowIds = useMemo(() => visibleRows.map(String), [visibleRows]);
@@ -549,131 +516,24 @@ function UploadDataTable({
             {items.map((item) => {
               const rowIndex = visibleRows[item.index];
               if (rowIndex === undefined) return null;
-
-              const row = rows[rowIndex];
               const rowId = String(rowIndex);
-              const selectedColumns = selectedColumnsByRow.get(rowId);
-              const issues = validation?.rowIssues[rowIndex];
-              const status = validation?.rowStatus[rowIndex];
-              const mark = status ? STATUS_MARKS[status] : null;
-              const messages = Array.from(
-                new Set(issues?.map((issue) => issue.message)),
-              );
 
               return (
-                <tr
+                <UploadDataRow
                   key={rowIndex}
-                  className={bodyRowClass(item.index)}
-                  style={{ height: rowHeight }}
-                  aria-rowindex={item.index + 2}
-                  data-row-id={rowId}
-                >
-                  <RowHeaderCell
-                    number={rowIndex + 1}
-                    isSelected={fullRowIdSet.has(rowId)}
-                    isEnabled={!isReadOnly}
-                    rowNoun={RECORD}
-                  />
-                  <td
-                    className={`${BODY_CELL} font-bold ${mark?.className ?? ""}`}
-                    title={messages.join("\n") || mark?.text}
-                  >
-                    {mark && (
-                      <>
-                        <svg className="inline size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={mark.icon} /></svg>
-                        <span className="sr-only">
-                          {mark.text}
-                          {messages.length > 0 ? `: ${messages.join(" ")}` : ""}
-                        </span>
-                      </>
-                    )}
-                  </td>
-
-                  {columns.map((column, columnIndex) => {
-                    const cellIssues = issues?.filter(
-                      (issue) => issue.field === column.key,
-                    );
-                    const severity = cellIssues?.some(
-                      (issue) => issue.severity === "error",
-                    )
-                      ? "error"
-                      : cellIssues?.length
-                        ? "warning"
-                        : null;
-                    const isSelected = selectedColumns?.has(column.key) ?? false;
-                    const state = isSelected
-                      ? CELL_STATES.selected
-                      : (severity && CELL_STATES[severity]) || CELL_STATES.normal;
-                    const isEditable =
-                      isRecord(row) && isEditableValue(row[column.key]);
-                    const lookup = RAW_LITHO_LOOKUP_BY_FIELD[column.key];
-                    const isCompact = COMPACT_COLUMN_KEYS.has(column.key);
-                    const value = cellText(row, column.key);
-                    const isDepth = DEPTH_FIELDS.has(column.key);
-                    const dataAttributes = {
-                      "data-cell": `${item.index}:${columnIndex}`,
-                      "data-row-index": rowIndex,
-                      "data-field": column.key,
-                    } as const;
-                    const lookupState = lookups.state[column.key];
-
-                    return (
-                      <td
-                        key={column.key}
-                        className={`${BODY_CELL} focus-within:relative focus-within:z-[1] ${state}`}
-                        title={cellIssues?.map((issue) => issue.message).join("\n")}
-                        data-column={column.key}
-                      >
-                        {lookup && isEditable ? (
-                          <LookupAutocomplete
-                            rowIndex={rowIndex}
-                            lookup={lookup}
-                            records={lookup.options ?? lookups.records[column.key] ?? []}
-                            value={value}
-                            onValueChange={(text) =>
-                              onEdit([{ rowIndex, field: column.key, text }])
-                            }
-                            isEnabled={!isReadOnly}
-                            isLoading={!lookup.options && lookupState === "loading"}
-                            error={
-                              !lookup.options && lookupState === "unavailable"
-                                ? `${lookup.label} unavailable`
-                                : ""
-                            }
-                            isCompact={isCompact}
-                            inputData={dataAttributes}
-                            allowUnlistedCodes
-                          />
-                        ) : (
-                          <input
-                            {...dataAttributes}
-                            className={`${CELL_INPUT} ${isCompact ? "px-0.5" : "px-1"}`}
-                            type="text"
-                            inputMode={isDepth ? "decimal" : undefined}
-                            value={
-                              isDepth
-                                ? shownDepthText(depthDraft, rowIndex, column.key, value)
-                                : value
-                            }
-                            readOnly={isReadOnly || !isEditable}
-                            autoComplete="off"
-                            aria-label={`${column.label}, record ${rowIndex + 1}`}
-                            aria-invalid={severity === "error" || undefined}
-                            onChange={(event) => {
-                              // Only free-text comments may hold spaces.
-                              const text = COMMENT_FIELD_KEYS.has(column.key)
-                                ? event.target.value
-                                : removeWhitespace(event.target.value);
-                              if (isDepth) setDepthDraft({ rowIndex, field: column.key, text });
-                              onEdit([{ rowIndex, field: column.key, text }]);
-                            }}
-                            onBlur={isDepth ? () => setDepthDraft(null) : undefined}
-                          />
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
+                  position={item.index}
+                  rowIndex={rowIndex}
+                  row={rows[rowIndex]}
+                  issues={validation?.rowIssues[rowIndex]}
+                  status={validation?.rowStatus[rowIndex]}
+                  selectedColumns={selectedColumnsByRow.get(rowId)}
+                  isRowSelected={fullRowIdSet.has(rowId)}
+                  isReadOnly={isReadOnly}
+                  lookups={lookups}
+                  depthDraft={depthDraft?.rowIndex === rowIndex ? depthDraft : null}
+                  onCellChange={handleCellChange}
+                  onDepthBlur={clearDepthDraft}
+                />
               );
             })}
 
